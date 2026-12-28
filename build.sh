@@ -8,7 +8,8 @@ cd "$(dirname "$0")"
 
 # Swift would record the oldest macOS we support as the one the app was made for, and then macOS gives it the looks of that time.
 MACOS="$(plutil -extract LSMinimumSystemVersion raw Support/Info.plist)"
-FLAGS=(-c release -Xlinker -platform_version -Xlinker macos -Xlinker "$MACOS" -Xlinker "$(xcrun --sdk macosx --show-sdk-version)")
+# -S leaves out the debug notes, which name the folders on the Mac it was built on.
+FLAGS=(-c release -Xlinker -S -Xlinker -platform_version -Xlinker macos -Xlinker "$MACOS" -Xlinker "$(xcrun --sdk macosx --show-sdk-version)")
 CERT='Apple Development|Developer ID Application'
 TIMESTAMP=--timestamp=none
 if [[ "${1:-}" == "--release" ]]; then
