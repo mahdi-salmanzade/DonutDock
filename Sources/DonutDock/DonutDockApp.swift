@@ -12,7 +12,7 @@ struct DonutDockApp: App {
                 Divider()
             }
             if delegate.windows.needsPermission {
-                Button("Allow Full-Height Windows…") { delegate.showSettings() }
+                Button("Allow Full-Height Windows…") { delegate.guide.start() }
                 Divider()
             }
             Button("Open the Donut") { delegate.openDonut() }.disabled(!delegate.preferences.isSetUp)
@@ -37,11 +37,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let dock = DockSettings()
     private let usage = Usage()
     let windows = WindowFitter()
+    private(set) lazy var guide = PermissionGuide(windows: windows) { [preferences] in preferences.animates }
     private lazy var donut = Donut(usage: usage, badges: Badges()) { [preferences] in preferences.animates }
     private lazy var trigger = CornerTrigger { [weak self] in self?.donut.open(in: $0, of: $1) }
     private var pointer: PointerWatcher?
     private var hotKey: HotKey?
-    private lazy var settingsWindow = SettingsWindow(SettingsView(preferences: preferences, updater: updater, dock: dock, windows: windows))
+    private lazy var settingsWindow = SettingsWindow(SettingsView(preferences: preferences, updater: updater, dock: dock, windows: windows, guide: guide))
     private var quitSignal: (any DispatchSourceSignal)?
     /// Set when the app is only going away for a moment, so the Dock shouldn't pop up in between.
     private var comesRightBack = false
@@ -53,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if makesWay() { return }
         donut.showSettings = { [weak self] in self?.showSettings() }
         donut.needsPermission = { [windows] in windows.needsPermission }
+        donut.guideToPermission = { [guide] in guide.start() }
         updater.willRestart = { [weak self] in self?.comesRightBack = true }
         updater.start()
         pointer = PointerWatcher { [weak self] point in

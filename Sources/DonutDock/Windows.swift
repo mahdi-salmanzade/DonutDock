@@ -71,6 +71,23 @@ nonisolated struct DockSpace: Codable, Equatable {
     }
 }
 
+/// A window that's on screen. Anyone may see where those are.
+nonisolated struct WindowOnScreen {
+    let app: pid_t
+    let level: NSWindow.Level
+    /// With y pointing down from the top of the main screen.
+    let frame: CGRect
+
+    static var all: [WindowOnScreen] {
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return windows.compactMap { window in
+            guard let level = window[kCGWindowLayer as String] as? Int, let app = window[kCGWindowOwnerPID as String] as? pid_t,
+                  let bounds = window[kCGWindowBounds as String] as? NSDictionary, let frame = CGRect(dictionaryRepresentation: bounds) else { return nil }
+            return WindowOnScreen(app: app, level: NSWindow.Level(level), frame: frame)
+        }
+    }
+}
+
 /// Which apps macOS lets us resize the windows of. That's up to the user, in System Settings.
 enum WindowAccess {
     case none, someApps, allApps
@@ -153,8 +170,8 @@ final class WindowFitter {
     }
 
     /// Has macOS explain what this is for and offer to open the right page of System Settings. From 27.3 on it only does that
-    /// for assistive apps, even if we ask for all applications like its documentation says. Others just get listed on that page,
-    /// so the settings window explains what to do there.
+    /// for assistive apps, even if we ask for all applications like its documentation says. Others just get listed on that page
+    /// for a while, so there's `PermissionGuide` to help the user.
     func askForPermission() {
         defaults.set(true, forKey: "hasAskedForAccessibility")
         AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
@@ -208,16 +225,12 @@ final class WindowFitter {
         }
     }
 
-    /// The ones that have something to do and that we may ask to. Anyone can see where the windows on screen are, but asking an app
-    /// about them takes time, and from macOS 27.3 on the menu bar shows it.
+    /// The ones that have something to do and that we may ask to. Asking an app about its windows takes time, and from macOS 27.3 on
+    /// the menu bar shows it.
     private static func apps(_ apps: [NSRunningApplication], withWindowsThat shouldChange: (CGRect) -> Bool) -> [pid_t] {
         let access = WindowAccess.current
         guard access != .none else { return [] }
-        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        let owners = windows.filter { window in
-            guard window[kCGWindowLayer as String] as? Int == 0, let bounds = window[kCGWindowBounds as String] as? NSDictionary else { return false }
-            return CGRect(dictionaryRepresentation: bounds).map(shouldChange) ?? false
-        }.compactMap { $0[kCGWindowOwnerPID as String] as? pid_t }
+        let owners = WindowOnScreen.all.filter { $0.level == .normal && shouldChange($0.frame) }.map(\.app)
         return apps.filter { $0.activationPolicy == .regular && owners.contains($0.processIdentifier) && access.includes($0) }.map(\.processIdentifier)
     }
 

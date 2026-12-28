@@ -223,7 +223,7 @@ private struct Badge: View {
 
 // MARK: Motion
 
-private extension Animation {
+extension Animation {
     /// Out of the corner.
     static let grow = Animation.spring(duration: 0.38, bounce: 0.24)
     /// Back into it.
@@ -320,14 +320,15 @@ private struct KeptInside: Layout {
 
 // MARK: Glass
 
-private extension View {
+extension View {
     /// Liquid Glass on macOS 26 and later, or a frosted material before that. The clear kind of glass looks livelier over a
     /// wallpaper, but over a white page it can't be seen at all.
-    @ViewBuilder func glass(in shape: some Shape) -> some View {
+    @ViewBuilder func glass(in shape: some Shape, tint: Color? = nil) -> some View {
         if #available(macOS 26, *) {
-            glassEffect(.regular, in: shape)
+            glassEffect(.regular.tint(tint), in: shape)
         } else {
-            background(.ultraThinMaterial, in: shape).overlay(shape.stroke(.white.opacity(0.25), lineWidth: 1))
+            background(tint ?? .clear, in: shape).background(.ultraThinMaterial, in: shape)
+                .overlay(shape.stroke(.white.opacity(0.25), lineWidth: 1))
         }
     }
 }

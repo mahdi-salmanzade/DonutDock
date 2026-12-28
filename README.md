@@ -35,9 +35,11 @@ cd DonutDock
 
 ### Full-height windows and window lists
 
-DonutDock may only resize the windows of other apps, or list them when you right-click an app, if you allow it in System Settings, under Privacy & Security:
+DonutDock may only resize the windows of other apps, or list them when you right-click an app, if you allow it in System Settings. Right-click any open app in the donut and choose **Allow Window List…**. That opens the right page, with a panel next to it that says what to do there and has DonutDock's icon ready to drag in. The panel goes away once DonutDock is allowed.
 
-- **macOS 27.3 and later:** open **System & App Protection Override**, click **+** and choose DonutDock. With **Choose Apps** you pick which apps it may do that with. Set those to **Always**. With **Override System Protections** it's every app.
+If you'd rather find your own way, it's under Privacy & Security:
+
+- **macOS 27.3 and later:** open **System & App Protection Override**, click **+**, then **Choose App…**, and pick DonutDock. With **Choose Apps** you pick which apps it may do that with. Set those to **Always**. With **Override System Protections** it's every app.
 - **macOS 27.0 to 27.2:** turn on DonutDock under **Device Control and Data Access**.
 - **macOS 15 and 26:** turn on DonutDock under **Accessibility**.
 

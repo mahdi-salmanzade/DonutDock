@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import Testing
 @testable import DonutDock
 
@@ -76,4 +77,21 @@ func windowsMakeRoomAgain(edge: DockSpace.Edge) throws {
     #expect("Notes".shortened(to: 5) == "Notes")
     #expect("Report draft 1".shortened(to: 9) == "Repo…ft 1")
     #expect("Report draft 2".shortened(to: 8) == "Repo…t 2")
+}
+
+// MARK: The guide to System Settings
+
+@Test(arguments: [
+    // The window of System Settings, and where the panel goes: after it, before it if there's no room, and never off the screen.
+    (CGRect(x: 658, y: 343, width: 754, height: 625), CGRect(x: 0, y: 0, width: 2056, height: 1289), HorizontalEdge.trailing, CGPoint(x: 1424, y: 455.5)),
+    (CGRect(x: 1200, y: 343, width: 754, height: 625), CGRect(x: 0, y: 0, width: 2056, height: 1289), .leading, CGPoint(x: 888, y: 455.5)),
+    (CGRect(x: 658, y: -400, width: 754, height: 625), CGRect(x: 0, y: 0, width: 2056, height: 1289), .trailing, CGPoint(x: 1424, y: 0)),
+    (CGRect(x: 658, y: 1000, width: 754, height: 625), CGRect(x: 0, y: 0, width: 2056, height: 1289), .trailing, CGPoint(x: 1424, y: 889)),
+    (CGRect(x: -1300, y: 200, width: 754, height: 625), CGRect(x: -1920, y: 0, width: 1920, height: 1055), .trailing, CGPoint(x: -534, y: 312.5)),
+    // On a 13-inch Mac set to larger text it covers a little of the window, but not the dialogs in the middle of that.
+    (CGRect(x: 263, y: 80, width: 754, height: 625), CGRect(x: 0, y: 0, width: 1280, height: 775), .trailing, CGPoint(x: 980, y: 192.5)),
+])
+func theGuideStaysBesideSystemSettings(window: CGRect, screen: CGRect, side: HorizontalEdge, origin: CGPoint) {
+    let place = PermissionGuide.place(for: CGSize(width: 300, height: 400), beside: window, on: screen)
+    #expect(place.side == side && place.origin == origin)
 }

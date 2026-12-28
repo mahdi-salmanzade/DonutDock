@@ -20,6 +20,7 @@ struct SettingsView: View {
     let updater: Updater
     let dock: DockSettings
     let windows: WindowFitter
+    let guide: PermissionGuide
     @State private var opensAtLogin = LoginItem.isOn
     @State private var loginProblem: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -117,14 +118,8 @@ struct SettingsView: View {
     }
 
     private var permissionNotice: some View {
-        let steps = if #available(macOS 27.3, *) {
-            "Under \(WindowAccess.page), click + and choose DonutDock. You can allow it for all apps or just some."
-        } else {
-            "Turn on DonutDock under \(WindowAccess.page)."
-        }
-        return notice("DonutDock needs your OK to resize other apps’ windows, and to list them when you right-click an app. \(steps)", button: "Open System Settings", color: .yellow) {
-            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-        }
+        notice("DonutDock needs your OK to resize other apps’ windows, and to list them when you right-click an app.",
+               button: "Allow in System Settings…", color: .yellow) { guide.start() }
     }
 
     private func row(_ title: String, detail: String?, @ViewBuilder control: () -> some View) -> some View {

@@ -25,8 +25,9 @@ final class Donut {
     var layout: DonutLayout { isFull ? full : quarter }
 
     @ObservationIgnored var showSettings: () -> Void = {}
-    /// Whether the user has yet to let us near other apps' windows. The settings explain how.
+    /// Whether the user has yet to let us near other apps' windows, and what helps them with that.
     @ObservationIgnored var needsPermission: () -> Bool = { false }
+    @ObservationIgnored var guideToPermission: () -> Void = {}
     @ObservationIgnored private let usage: Usage
     @ObservationIgnored private let contents: () -> DockContents
     @ObservationIgnored private let animates: () -> Bool
@@ -83,7 +84,7 @@ final class Donut {
         panel.orderFrontRegardless()
         fillPanel()  // tucked into the corner, for it to grow out of
         isOpen = true
-        fade(to: 1, duration: 0.12)
+        panel.fade(to: 1, duration: 0.12)
 
         pointerHasArrived = false
         if keyboard {
@@ -123,7 +124,7 @@ final class Donut {
         panel.ignoresMouseEvents = picked == nil  // or the second half of a double click would go to whatever is underneath
         // The icon that was picked leaps out first.
         let leaps = picked != nil && isAnimated
-        fade(to: 0, duration: leaps ? 0.34 : 0.16, timing: leaps ? .easeIn : .default) { [weak self] in
+        panel.fade(to: 0, duration: leaps ? 0.34 : 0.16, timing: leaps ? .easeIn : .default) { [weak self] in
             guard let self, !isOpen else { return }
             panel.orderOut(nil)
             emptyPanel()
@@ -184,17 +185,6 @@ final class Donut {
         screenCorner = corner.point(in: screen.frame)
         panel.setFrame(CGRect(x: corner.isLeft ? screenCorner.x : screenCorner.x - side,
                               y: corner.isBottom ? screenCorner.y : screenCorner.y - side, width: side, height: side), display: false)
-    }
-
-    private func fade(to alpha: CGFloat, duration: TimeInterval, timing: CAMediaTimingFunctionName = .default,
-                      then finish: @escaping @MainActor () -> Void = {}) {
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = duration
-            context.timingFunction = CAMediaTimingFunction(name: timing)
-            panel.animator().alphaValue = alpha
-        } completionHandler: {
-            MainActor.assumeIsolated(finish)
-        }
     }
 
     // MARK: Pointer and keyboard
@@ -279,18 +269,20 @@ final class Donut {
         defer { isShowingMenu = false }
         guard isOpen else { return }
         let menu = NSMenu()
-        let openSettings = { [weak self] in
-            self?.close()
-            self?.showSettings()
-        }
         if let item, item.isRunning, needsPermission() {
-            menu.addItem("Allow Window List…", run: openSettings)
+            menu.addItem("Allow Window List…") { [weak self] in
+                self?.close()
+                self?.guideToPermission()
+            }
             menu.addItem(.separator())
         }
         item?.addActions(to: menu, windows: windows) { [weak self] in self?.close() }
         if !menu.items.isEmpty { menu.addItem(.separator()) }
         if let item { badges.addAction(to: menu, for: item.id) }
-        menu.addItem("DonutDock Settings…", run: openSettings)
+        menu.addItem("DonutDock Settings…") { [weak self] in
+            self?.close()
+            self?.showSettings()
+        }
         NSMenu.popUpContextMenu(menu, with: event, for: view)
         isShowingMenu = false
         if isOpen { listenForEscape() }
@@ -307,24 +299,41 @@ extension NSScreen {
     }
 }
 
-/// The window the donut is drawn in. It floats over everything without taking focus from the app in use,
-/// unless the donut was opened with the keyboard.
-final class DonutPanel: NSPanel {
+/// The window the donut is drawn in. It only takes focus if the donut was opened with the keyboard.
+final class DonutPanel: GlassPanel {
     var takesKeyboard = false
 
-    init() {
+    init() { super.init(level: .popUpMenu) }
+
+    override var canBecomeKey: Bool { takesKeyboard }
+}
+
+/// A window with nothing but what's drawn in it, which floats over the others without taking focus from the app in use.
+class GlassPanel: NSPanel {
+    init(level: Level) {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         isOpaque = false
         backgroundColor = .clear
         hasShadow = false
-        level = .popUpMenu
+        self.level = level
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         animationBehavior = .none
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
     }
 
-    override var canBecomeKey: Bool { takesKeyboard }
+    override var canBecomeKey: Bool { false }
+
+    func fade(to alpha: CGFloat, duration: TimeInterval, timing: CAMediaTimingFunctionName = .default,
+              then finish: @escaping @MainActor () -> Void = {}) {
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = duration
+            context.timingFunction = CAMediaTimingFunction(name: timing)
+            animator().alphaValue = alpha
+        } completionHandler: {
+            MainActor.assumeIsolated(finish)
+        }
+    }
 
     /// AppKit draws Liquid Glass flat and grey in windows that aren't active, and this one never is. There's no public way
     /// to ask for the lively version, so this answers the private question AppKit asks itself. If a future macOS stops
