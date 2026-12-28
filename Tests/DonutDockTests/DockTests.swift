@@ -74,9 +74,8 @@ func ringsNestAsTheDockGrows(pinned: Int, others: Int, size: Int, rings: [Int]) 
     #expect(Badges.text(in: nil) == nil)
 }
 
-@Test @MainActor func aBadgeStaysHidden() {
-    let name = "badge-tests-\(UUID())", defaults = UserDefaults(suiteName: name)!
-    defer { defaults.removePersistentDomain(forName: name) }
+@MainActor @Test func aBadgeStaysHidden() {
+    let defaults = UserDefaults.temporary()
     func badges() -> Badges {
         let badges = Badges(defaults: defaults) { ["mail": "3", "chat": "99+"] }
         badges.refresh()
