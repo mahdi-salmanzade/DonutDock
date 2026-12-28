@@ -46,6 +46,7 @@ macOS warns that an app you allow this could see and do far more than that, and 
 - The donut shows what's in your Dock. To add, remove or rearrange apps, turn off **Hide the Dock** in the settings for a moment.
 - A ring holds 14 items, or 12 on 13- and 14-inch Macs.
 - It has no badges and doesn't show minimized windows, and you can't drop files on an app.
+- On macOS 26 and later, the donut's glass takes a few hundred megabytes of memory while it's open. They're given back when it closes.
 - Which apps you use most is worked out on your Mac, and stays there.
 - If **Reduce Motion** is on, the donut fades instead of moving. There's a switch for that in the settings.
 - It asks GitHub for the latest version when it opens and once a day. Nothing about you is sent, and nothing is installed until you click. Updates must be signed by the same developer or they're refused.
