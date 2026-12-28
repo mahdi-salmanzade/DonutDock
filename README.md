@@ -1,0 +1,53 @@
+<img src="Support/icon.png" width="96" alt="">
+
+# DonutDock
+
+Swaps the Dock for a donut in the corner of your screen.
+
+<img src="Support/demo.webp" width="480" alt="A quarter ring of app icons opens in the corner of the screen, then rolls out into a donut with two rings.">
+
+- Point at the bottom-left corner for a quarter ring with the apps you use most and the ones that are open
+- Click the arrow and it rolls out into the full donut: your whole Dock, one ring inside another
+- Pick another corner, or give it a keyboard shortcut
+- Right-click an app to show, hide or quit it
+- Windows get the space the Dock used to take
+- Liquid Glass on macOS 26 and later, frosted glass before that
+- Updates itself from GitHub Releases when you click **Update and Restart**
+
+Quit it and the Dock is back, just as it was.
+
+## Install
+
+Needs macOS 15 or later. Download the zip from [Releases](https://github.com/mahdi-salmanzade/DonutDock/releases), unzip it and move DonutDock to Applications.
+
+Or build it yourself with Xcode 26 or later:
+
+```
+git clone https://github.com/mahdi-salmanzade/DonutDock
+cd DonutDock
+./build.sh --install
+```
+
+macOS will ask for **Accessibility** permission. That's how one app is allowed to resize another's windows, and DonutDock uses it for nothing else. If you say no, everything but the full-height windows still works.
+
+## Good to know
+
+- The Dock can't be turned off, so DonutDock hides it, with macOS's own auto-hide and a delay so long that it never shows up. If the corner you picked already does something, such as putting the display to sleep, that's paused too. Both go back to how they were when you quit.
+- If DonutDock ever crashes, the Dock stays hidden. Open DonutDock and quit it to get it back. If you've already deleted it, run `defaults write com.apple.dock autohide -bool false; defaults delete com.apple.dock autohide-delay; killall Dock` in Terminal.
+- Windows in other Spaces get their full height when you go there. When you quit, only the ones in the Space you're in make room for the Dock again.
+- The donut shows what's in your Dock. To add, remove or rearrange apps, turn off **Hide the Dock** in the settings for a moment.
+- A ring holds 14 items, or 12 on 13- and 14-inch Macs.
+- It has no badges and doesn't show minimized windows, and you can't drop files on an app.
+- Which apps you use most is worked out on your Mac, and stays there.
+- If **Reduce Motion** is on, the donut fades instead of moving. There's a switch for that in the settings.
+- It asks GitHub for the latest version when it opens and once a day. Nothing about you is sent, and nothing is installed until you click. Updates must be signed by the same developer or they're refused.
+
+## Development
+
+`swift test` runs the tests and `./build.sh` makes `build/DonutDock.app`. `./build.sh --release` makes the signed zip for Releases.
+
+To publish an update, raise both versions in `Support/Info.plist`, run `NOTARY_PROFILE=<profile> ./build.sh --release` and attach `build/DonutDock-<version>.zip` to a GitHub release tagged `v<version>`. The app looks for exactly that tag and file name, and skips drafts and pre-releases.
+
+## Licence
+
+DonutDock is licensed under the [GPL-3.0](LICENSE).
