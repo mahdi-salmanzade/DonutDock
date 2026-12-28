@@ -4,6 +4,8 @@
 
 Swaps the Dock for a donut in the corner of your screen.
 
+<a href="https://www.producthunt.com/products/donutdock?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-donutdock" target="_blank" rel="noopener noreferrer"><img alt="DonutDock - Turn the macOS Dock into a ring of apps in any corner | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1388210&amp;theme=dark&amp;t=1798495661497"></a>
+
 - Point at the bottom-left corner for a quarter ring with the apps you use most and the ones that are open
 - Click the arrow and it rolls out into the full donut: your whole Dock, one ring inside another
 - Pick another corner, or give it a keyboard shortcut
