@@ -164,10 +164,8 @@ private struct GuideView: View {
 
     /// Room around the glass for its shadow.
     static let margin: CGFloat = 32
-    /// Keeps the text readable whatever is behind the glass, such as a white page in dark mode.
-    static let tint = Color(nsColor: .windowBackgroundColor).opacity(0.6)
-    /// Macs' own secondary color is too faint for that.
-    private let quiet = Color.primary.opacity(0.72)
+    /// macOS's own secondary color is hard to read on glass with a white page behind it.
+    private let quiet = Color.primary.opacity(0.8)
 
     var body: some View {
         let isTrailing = guide.side == .trailing
@@ -178,8 +176,8 @@ private struct GuideView: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(18)
         .frame(width: 292)
-        .glass(in: .rect(cornerRadius: 24), tint: Self.tint)
-        .animation(guide.isAnimated ? .roll : .easeOut(duration: 0.15), value: guide.windows.access)
+        .glass(in: .rect(cornerRadius: 24))
+        .animation(guide.isAnimated ? .roll : nil, value: guide.windows.access)
         .offset(x: guide.isOpen || !guide.isAnimated ? 0 : isTrailing ? -Self.margin : Self.margin)
         .animation(guide.isAnimated ? (guide.isOpen ? .grow : .shrink) : nil, value: guide.isOpen)
         .padding(Self.margin)
@@ -243,7 +241,7 @@ private struct AppTile: View {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
                 .frame(width: 40, height: 40)
-                .scaleEffect(isHovered ? 1.12 : 1)
+                .scaleEffect(isHovered && guide.isAnimated ? 1.12 : 1)
                 .opacity(guide.isDragging ? 0.3 : 1)
             Text("DonutDock").fontWeight(.medium)
             Spacer(minLength: 0)

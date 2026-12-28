@@ -13,25 +13,23 @@ final class Preferences {
     var shortcut: Shortcut? { didSet { save(shortcut.flatMap { try? JSONEncoder().encode($0) }, "shortcut") } }
     /// Whether windows get the space the Dock leaves behind.
     var fillsScreen: Bool { didSet { save(fillsScreen, "fillsScreen") } }
-    /// Nil until the user decides, which leaves it to Reduce Motion in System Settings.
-    private var animationChoice: Bool? { didSet { save(animationChoice, "animates") } }
-
-    var animates: Bool {
-        get { animationChoice ?? !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
-        set { animationChoice = newValue }
-    }
+    var wantsAnimations: Bool { didSet { save(wantsAnimations, "animates") } }
+    /// Whether things move. Reduce Motion in System Settings has the last word on that.
+    var animates: Bool { wantsAnimations && !reducesMotion() }
 
     @ObservationIgnored var changed: () -> Void = {}
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let reducesMotion: () -> Bool
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, reducesMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }) {
         self.defaults = defaults
+        self.reducesMotion = reducesMotion
         isSetUp = defaults.bool(forKey: "isSetUp")
         hidesDock = defaults.object(forKey: "hidesDock") as? Bool ?? true
         corner = defaults.string(forKey: "corner").flatMap(Corner.init) ?? .bottomLeft
         shortcut = defaults.data(forKey: "shortcut").flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) }
         fillsScreen = defaults.object(forKey: "fillsScreen") as? Bool ?? true
-        animationChoice = defaults.object(forKey: "animates") as? Bool
+        wantsAnimations = defaults.object(forKey: "animates") as? Bool ?? true
     }
 
     private func save(_ value: Any?, _ key: String) {

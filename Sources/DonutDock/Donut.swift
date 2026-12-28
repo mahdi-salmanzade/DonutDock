@@ -216,7 +216,7 @@ final class Donut {
     }
 
     private func setPressed(_ pressed: Bool) {
-        withAnimation(.easeOut(duration: 0.1)) { isPressed = pressed }
+        withAnimation(isAnimated ? .easeOut(duration: 0.1) : nil) { isPressed = pressed }
     }
 
     func moveSelection(_ direction: CGVector) { select(layout.next(from: selection, toward: direction)) }
@@ -231,8 +231,8 @@ final class Donut {
         }
         guard target != selection || spot != self.spot else { return }
         // Follow the pointer closely, but spring up when it arrives.
-        let motion: Animation = if !isAnimated {
-            .easeOut(duration: 0.12)
+        let motion: Animation? = if !isAnimated {
+            nil
         } else if target == selection || spot?.ring == self.spot?.ring {
             .spring(duration: 0.16, bounce: 0)
         } else {
@@ -302,10 +302,24 @@ extension NSScreen {
 /// The window the donut is drawn in. It only takes focus if the donut was opened with the keyboard.
 final class DonutPanel: GlassPanel {
     var takesKeyboard = false
+    private weak var previousKeyWindow: NSWindow?
+    /// Whether another app is getting the keyboard back. AppKit would sooner pass it on to the settings, if they're open.
+    private(set) static var isReturningKeyboard = false
 
     init() { super.init(level: .popUpMenu) }
 
     override var canBecomeKey: Bool { takesKeyboard }
+
+    override func makeKey() {
+        previousKeyWindow = NSApp.keyWindow
+        super.makeKey()
+    }
+
+    override func orderOut(_ sender: Any?) {
+        Self.isReturningKeyboard = previousKeyWindow == nil
+        super.orderOut(sender)
+        Self.isReturningKeyboard = false
+    }
 }
 
 /// A window with nothing but what's drawn in it, which floats over the others without taking focus from the app in use.

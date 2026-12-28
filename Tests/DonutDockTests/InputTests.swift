@@ -94,6 +94,20 @@ func ignoresTheEdgesAndEverythingElse(pointer: CGPoint) {
     #expect(second.corner == .topRight && !second.hidesDock && second.shortcut == first.shortcut)
 }
 
+@MainActor @Test func reduceMotionHasTheLastWord() {
+    let defaults = UserDefaults.temporary()
+    var reducesMotion = false
+    let preferences = Preferences(defaults: defaults) { reducesMotion }
+    #expect(preferences.animates)
+    preferences.wantsAnimations = true  // saved, which used to win over Reduce Motion
+    reducesMotion = true
+    #expect(!preferences.animates && !Preferences(defaults: defaults) { true }.animates)
+    reducesMotion = false
+    #expect(preferences.animates)
+    preferences.wantsAnimations = false
+    #expect(!preferences.animates && !Preferences(defaults: defaults) { false }.animates)
+}
+
 @MainActor @Test func knowsWhyItIsQuitting() {
     func request(_ reason: NSAppleEventDescriptor?) -> NSAppleEventDescriptor {
         let event = NSAppleEventDescriptor(eventClass: kCoreEventClass, eventID: kAEQuitApplication, targetDescriptor: .currentProcess(),

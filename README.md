@@ -61,7 +61,8 @@ macOS warns that an app you allow this could see and do far more than that, and 
 - You can't drop files on an app.
 - On macOS 26 and later, the donut's glass takes a few hundred megabytes of memory while it's open. They're given back when it closes.
 - Which apps you use most is worked out on your Mac, and stays there.
-- If **Reduce Motion** is on, the donut fades instead of moving. There's a switch for that in the settings.
+- The donut's glass is as clear or as tinted as you've set Liquid Glass in System Settings.
+- With **Reduce Motion** on, the donut fades instead of moving. To have that in DonutDock only, turn off **Animations** in its settings.
 - It asks GitHub for the latest version when it opens and once a day. Nothing about you is sent, and nothing is installed until you click. Updates must be signed by the same developer or they're refused.
 
 ## Development

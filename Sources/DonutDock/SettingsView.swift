@@ -1,16 +1,30 @@
 import ServiceManagement
 import SwiftUI
 
-/// The app's only window.
-final class SettingsWindow: NSWindow {
+/// The app's only window. macOS may not let an app that isn't in the Dock become the active one, and in a window without focus all
+/// switches are gray. So this is a panel, which can have the focus all the same.
+final class SettingsWindow: NSPanel {
     init(_ content: SettingsView) {
-        super.init(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        super.init(contentRect: .zero, styleMask: [.titled, .closable, .nonactivatingPanel], backing: .buffered, defer: false)
         contentViewController = NSHostingController(rootView: content)
         title = "DonutDock"
         titlebarAppearsTransparent = true
         titleVisibility = .hidden
+        collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+        hidesOnDeactivate = false
         isReleasedWhenClosed = false
+        // ⌘W, as there's no menu with a Close command in it.
+        standardWindowButton(.closeButton)?.keyEquivalent = "w"
+        standardWindowButton(.closeButton)?.keyEquivalentModifierMask = .command
         center()
+    }
+
+    override var canBecomeKey: Bool { !DonutPanel.isReturningKeyboard }
+
+    /// While another app is active, a click only gives a panel the focus and leaves it behind that app's windows.
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown { orderFrontRegardless() }
+        super.sendEvent(event)
     }
 }
 
@@ -27,14 +41,15 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            CornerPicker(corner: $preferences.corner, animates: preferences.animates)
+            CornerPicker(corner: $preferences.corner, animates: preferences.wantsAnimations && !reduceMotion)
             if preferences.isSetUp { settings } else { welcome }
         }
         .padding([.horizontal, .bottom], 24)
         .padding(.top, 4)  // there's a title bar above it, even if you can't see it
         .frame(width: 400)
         .fixedSize(horizontal: false, vertical: true)
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
+            guard notification.object is SettingsWindow else { return }
             // The user may be coming back from System Settings.
             opensAtLogin = LoginItem.isOn
             windows.checkPermission()
@@ -100,8 +115,8 @@ struct SettingsView: View {
                 Toggle("Full-height windows", isOn: $preferences.fillsScreen).disabled(!preferences.hidesDock)
             }
             if windows.needsPermission { permissionNotice }
-            row("Animations", detail: animationDetail) {
-                Toggle("Animations", isOn: $preferences.animates)
+            row("Animations", detail: reduceMotion ? "Off because Reduce Motion is on in System Settings." : nil) {
+                Toggle("Animations", isOn: reduceMotion ? .constant(false) : $preferences.wantsAnimations).disabled(reduceMotion)
             }
             row("Open at login", detail: loginProblem) {
                 Toggle("Open at login", isOn: Binding(get: { opensAtLogin }, set: setOpensAtLogin))
@@ -110,11 +125,6 @@ struct SettingsView: View {
             footer
         }
         .toggleStyle(.switch)
-    }
-
-    private var animationDetail: String? {
-        guard reduceMotion else { return nil }
-        return preferences.animates ? "Even though Reduce Motion is on in System Settings." : "Off because Reduce Motion is on in System Settings."
     }
 
     private var permissionNotice: some View {
@@ -154,7 +164,7 @@ struct SettingsView: View {
     @ViewBuilder private var updateNotice: some View {
         switch updater.state {
         case .available(let release):
-            notice("DonutDock \(release.version) is available. [What’s new](\(release.htmlUrl.absoluteString))", button: "Update and Restart", color: .blue) {
+            notice("DonutDock \(release.version) is available. [What’s new](\(release.htmlUrl.absoluteString))", button: "Update and Restart", color: .accentColor) {
                 Task { await updater.install(release) }
             }
         case .failed(let message):

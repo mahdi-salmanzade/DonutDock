@@ -190,8 +190,7 @@ struct DonutView: View {
             }
             .opacity(isTucked ? 0 : 1)
             .animation(.shrink, value: donut.isOpen)
-            .id(donut.isAnimated ? nil : id)  // without animations every item has a bubble of its own, which fades in and out
-            .transition(.scale(donut.isAnimated ? 0.5 : 1, anchor: canvas.anchor(icon)).combined(with: .opacity))
+            .transition(.scale(0.5, anchor: canvas.anchor(icon)).combined(with: .opacity))
             .zIndex(2)  // over the icons, and it has to be set for the bubble to stay there while it disappears
             .accessibilityHidden(true)
         }
@@ -321,13 +320,14 @@ private struct KeptInside: Layout {
 // MARK: Glass
 
 extension View {
-    /// Liquid Glass on macOS 26 and later, or a frosted material before that. The clear kind of glass looks livelier over a
-    /// wallpaper, but over a white page it can't be seen at all.
-    @ViewBuilder func glass(in shape: some Shape, tint: Color? = nil) -> some View {
+    /// Liquid Glass on macOS 26 and later, or a frosted material before that. The regular kind of glass is as clear or as tinted as
+    /// the user has set it in System Settings. The clear kind looks livelier over a wallpaper, but over a white page it can't be
+    /// seen at all.
+    @ViewBuilder func glass(in shape: some Shape) -> some View {
         if #available(macOS 26, *) {
-            glassEffect(.regular.tint(tint), in: shape)
+            glassEffect(.regular, in: shape)
         } else {
-            background(tint ?? .clear, in: shape).background(.ultraThinMaterial, in: shape)
+            background(.ultraThinMaterial, in: shape)
                 .overlay(shape.stroke(.white.opacity(0.25), lineWidth: 1))
         }
     }

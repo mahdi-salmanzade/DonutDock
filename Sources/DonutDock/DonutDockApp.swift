@@ -156,9 +156,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: Settings
 
     func showSettings() {
-        NSApp.activate()
         settingsWindow.makeKeyAndOrderFront(nil)
-        settingsWindow.orderFrontRegardless()  // macOS may not let us become the active app
+        settingsWindow.orderFrontRegardless()  // we're hardly ever the active app
     }
 
     /// Opening the app again is the way in when the menu bar has no room for the icon.
