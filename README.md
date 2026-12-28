@@ -1,10 +1,8 @@
-<img src="Support/icon.png" width="96" alt="">
+<img src="Support/demo.webp" width="480" alt="A quarter ring of app icons opens in the corner of the screen, then rolls out into a donut with two rings.">
 
-# DonutDock
+# <img src="Support/icon.png" width="40" align="absmiddle" alt=""> DonutDock
 
 Swaps the Dock for a donut in the corner of your screen.
-
-<img src="Support/demo.webp" width="480" alt="A quarter ring of app icons opens in the corner of the screen, then rolls out into a donut with two rings.">
 
 - Point at the bottom-left corner for a quarter ring with the apps you use most and the ones that are open
 - Click the arrow and it rolls out into the full donut: your whole Dock, one ring inside another
@@ -19,7 +17,13 @@ Quit it and the Dock is back, just as it was.
 
 ## Install
 
-Needs macOS 15 or later. Download the zip from [Releases](https://github.com/mahdi-salmanzade/DonutDock/releases), unzip it and move DonutDock to Applications.
+Needs macOS 15 or later. With [Homebrew](https://brew.sh):
+
+```
+brew install --cask mahdi-salmanzade/tap/donutdock
+```
+
+Or download the zip from [Releases](https://github.com/mahdi-salmanzade/DonutDock/releases), unzip it and move DonutDock to Applications.
 
 Or build it yourself with Xcode 27.3 or later:
 
@@ -58,7 +62,7 @@ macOS warns that an app you allow this could see and do far more than that, and 
 
 `swift test` runs the tests and `./build.sh` makes `build/DonutDock.app`. `./build.sh --release` makes the signed zip for Releases.
 
-To publish an update, raise both versions in `Support/Info.plist`, run `NOTARY_PROFILE=<profile> ./build.sh --release` and attach `build/DonutDock-<version>.zip` to a GitHub release tagged `v<version>`. The app looks for exactly that tag and file name, and skips drafts and pre-releases.
+To publish an update, raise both versions in `Support/Info.plist`, run `NOTARY_PROFILE=<profile> ./build.sh --release` and attach `build/DonutDock-<version>.zip` to a GitHub release tagged `v<version>`. The app looks for exactly that tag and file name, and skips drafts and pre-releases. Then put the new `version` and `sha256` in the [Homebrew cask](https://github.com/mahdi-salmanzade/homebrew-tap/blob/main/Casks/donutdock.rb): `shasum -a 256 build/DonutDock-<version>.zip` prints the second one.
 
 ## Licence
 
