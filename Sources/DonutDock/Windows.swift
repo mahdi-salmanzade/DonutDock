@@ -20,6 +20,11 @@ nonisolated struct DockSpace: Codable, Equatable {
         self.init(edge: widest.0, size: widest.1)
     }
 
+    /// What macOS keeps free for the Dock right now. Nil if that's hidden.
+    @MainActor static var current: DockSpace? {
+        NSScreen.screens.lazy.compactMap { DockSpace(screen: $0.frame, visible: $0.visibleFrame) }.first
+    }
+
     /// The Dock grows and shrinks a little as apps come and go, and terminals only do whole lines, so windows don't all line up exactly.
     private static let slack: CGFloat = 12
 
@@ -139,8 +144,7 @@ final class WindowFitter {
 
     /// Notes how much space the Dock takes up, which can't be told anymore once it's hidden.
     func measureDock() {
-        let space = NSScreen.screens.lazy.compactMap { DockSpace(screen: $0.frame, visible: $0.visibleFrame) }.first
-        if let space { defaults.set(try? JSONEncoder().encode(space), forKey: "dockSpace") }
+        if let space = DockSpace.current { defaults.set(try? JSONEncoder().encode(space), forKey: "dockSpace") }
     }
 
     /// Nil if the user has moved the Dock to another edge since, so windows needn't make room for it here.
@@ -188,7 +192,7 @@ final class WindowFitter {
 
     /// Stretches the windows of `apps` that stop where the Dock was. As long as the Dock is still there, macOS won't let them.
     func fit(_ apps: [NSRunningApplication] = NSWorkspace.shared.runningApplications) {
-        guard isOn, let space, !NSScreen.screens.contains(where: { DockSpace(screen: $0.frame, visible: $0.visibleFrame) != nil }) else { return }
+        guard isOn, let space, DockSpace.current == nil else { return }
         let screens = Self.screens
         let apps = Self.apps(apps) { space.filled($0, on: screens) != nil }
         if !apps.isEmpty { Task { await mover.fill(space, apps: apps, screens: screens) } }

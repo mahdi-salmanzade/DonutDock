@@ -45,6 +45,24 @@ final class DockSettings {
         own.set(saved.filter { wanted[$0.key] != nil }, forKey: Self.savedKey)
     }
 
+    /// Has a hidden Dock give up its space. One that starts out hidden only does that once something wakes it, such as a minimized
+    /// window that's redrawn, and until then windows keep clear of it. Telling it to hide wakes it too, even though it already does.
+    func freeSpace() {
+        Task {
+            for _ in 0..<10 {
+                try? await Task.sleep(for: .seconds(1))  // it has only just been restarted
+                if DockSpace.current != nil, value("autohide") as? Bool == true { await Self.tellDockToHide() }
+            }
+        }
+    }
+
+    /// There's no public way to do this without asking the user for another permission. It waits for the Dock to answer, so it
+    /// stays off the main thread.
+    @concurrent private static func tellDockToHide() async {
+        guard let hide = dlsym(dlopen(nil, RTLD_LAZY), "CoreDockSetAutoHideEnabled") else { return }
+        unsafeBitCast(hide, to: (@convention(c) (Bool) -> Void).self)(true)
+    }
+
     /// Whether the user had the Dock hide itself anyway, so windows never had to make room for it.
     var hidesItself: Bool { original("autohide") as? Bool ?? false }
 

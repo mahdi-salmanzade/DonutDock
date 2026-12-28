@@ -104,6 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if preferences.hidesDock { windows.measureDock() }
         if !fillsScreen { windows.turnOff() }
         dock.apply(wanted)
+        if preferences.hidesDock { dock.freeSpace() }
         if fillsScreen { windows.turnOn() }
         trigger.corner = preferences.corner
         hotKey = nil  // or macOS would say the shortcut is taken
