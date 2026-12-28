@@ -10,6 +10,8 @@ final class PermissionGuide {
     private(set) var isAnimated = true
     /// Which side of System Settings the panel is on.
     private(set) var side = HorizontalEdge.trailing
+    /// Whether that's asking for a file. From macOS 27.3 on, that window is the only place there that takes a dropped app.
+    private(set) var isChoosingFile = false
     /// Whether DonutDock's icon is on its way over there.
     var isDragging = false
 
@@ -26,7 +28,7 @@ final class PermissionGuide {
 
     func start() {
         stop()
-        (isAnimated, isDragging) = (animates(), false)
+        (isAnimated, isDragging, isChoosingFile) = (animates(), false, false)
         guiding = Task { [weak self] in
             await self?.guide()
             if !Task.isCancelled { self?.stop() }
@@ -54,7 +56,8 @@ final class PermissionGuide {
             // Something like a password prompt may be in front, but if it's another app, the user is busy there.
             let front = NSWorkspace.shared.frontmostApplication
             if let settings, front == settings || front?.activationPolicy != .regular || isDragging, let window = Self.window(of: settings) {
-                show(beside: window)
+                show(beside: window.frame)
+                if isChoosingFile != window.isChoosingFile { isChoosingFile = window.isChoosingFile }
                 lastSeen = .now
             } else {
                 hide()
@@ -120,7 +123,7 @@ final class PermissionGuide {
     }
 
     private func makePanel() -> GlassPanel {
-        let panel = GlassPanel(level: NSWindow.Level(NSWindow.Level.modalPanel.rawValue + 1))  // or a file window could cover it
+        let panel = GlassPanel(level: .floating)  // over System Settings, but never over its file window and the button there
         let view = GuideHostingView(rootView: GuideView(guide: self))
         let size = view.fittingSize
         view.sizingOptions = []  // once DonutDock is allowed the text gets shorter, but the panel needn't
@@ -141,15 +144,17 @@ final class PermissionGuide {
     }
 
     /// Where the app's main window is, with y pointing up. Its dialogs are narrower, but the window for choosing a file is wider, so if
-    /// that's open this reaches as far. It comes from the process that draws the page.
-    private static func window(of app: NSRunningApplication) -> CGRect? {
+    /// that's open this reaches as far.
+    private static func window(of app: NSRunningApplication) -> (frame: CGRect, isChoosingFile: Bool)? {
         let windows = WindowOnScreen.all
         let main = windows.filter { $0.level == .normal && $0.app == app.processIdentifier }.map(\.frame).max { $0.width < $1.width }
         guard let main, let top = NSScreen.screens.first?.frame.maxY else { return nil }
-        let all = windows.filter {
-            $0.level == .modalPanel && NSRunningApplication(processIdentifier: $0.app)?.bundleIdentifier?.hasPrefix("com.apple.settings.") == true
-        }.map(\.frame).reduce(main) { $0.union($1) }
-        return CGRect(x: all.minX, y: top - main.maxY, width: all.width, height: main.height)
+        // It comes from the process that draws the page. So would an error message, but that's a lot narrower.
+        let file = windows.first {
+            $0.level == .modalPanel && $0.frame.width > 500 && NSRunningApplication(processIdentifier: $0.app)?.bundleIdentifier?.hasPrefix("com.apple.settings.") == true
+        }
+        let all = file.map { main.union($0.frame) } ?? main
+        return (CGRect(x: all.minX, y: top - main.maxY, width: all.width, height: main.height), file != nil)
     }
 }
 
@@ -178,6 +183,7 @@ private struct GuideView: View {
         .frame(width: 292)
         .glass(in: .rect(cornerRadius: 24))
         .animation(guide.isAnimated ? .roll : nil, value: guide.windows.access)
+        .animation(guide.isAnimated ? .roll : nil, value: guide.isChoosingFile)
         .offset(x: guide.isOpen || !guide.isAnimated ? 0 : isTrailing ? -Self.margin : Self.margin)
         .animation(guide.isAnimated ? (guide.isOpen ? .grow : .shrink) : nil, value: guide.isOpen)
         .padding(Self.margin)
@@ -195,11 +201,17 @@ private struct GuideView: View {
             Text("under \(WindowAccess.page)").foregroundStyle(quiet)
         }
         if #available(macOS 27.3, *) {
-            step(1, "Click \(Image(systemName: "plus")) below the list and choose **DonutDock**.",
-                 "Not there? Click **Choose App…** and drag this into the window that opens:")
-            AppTile(guide: guide)
-            step(2, "Click **Override System Protections**.", "Or **Choose Apps** for just some, each set to **Always**.")
-            step(3, "Click **OK** on every line, then **Allow System & App Protection Override**.")
+            // The list doesn't take dropped apps anymore, so there's nothing to drag until there's a place for it.
+            if guide.isChoosingFile {
+                Text("Pick **DonutDock** in that window, or drag it in from here:")
+                AppTile(guide: guide)
+                Text("Then click **Add**.")
+            } else {
+                step(1, "Click \(Text(Image(systemName: "plus")).bold()) at the bottom of the list.", "You may have to scroll down to it.")
+                step(2, "Choose **DonutDock** in its menu.", "Not there? Use **Choose App…**")
+                step(3, "Click **Override System Protections**.", "Or **Choose Apps** for just some, each set to **Always**.")
+                step(4, "Click **OK** on every line, then **Allow System & App Protection Override**.")
+            }
         } else {
             step(1, "Drag this into the list:")
             AppTile(guide: guide)
@@ -229,7 +241,7 @@ private struct GuideView: View {
     }
 }
 
-/// DonutDock itself, to drag into System Settings.
+/// DonutDock itself, to drag into System Settings, or from macOS 27.3 on into its window for choosing a file.
 private struct AppTile: View {
     let guide: PermissionGuide
     @State private var isHovered = false
