@@ -20,7 +20,7 @@ Quit it and the Dock is back, just as it was.
 
 Needs macOS 15 or later. Download the zip from [Releases](https://github.com/mahdi-salmanzade/DonutDock/releases), unzip it and move DonutDock to Applications.
 
-Or build it yourself with Xcode 26 or later:
+Or build it yourself with Xcode 27.3 or later:
 
 ```
 git clone https://github.com/mahdi-salmanzade/DonutDock
@@ -28,7 +28,15 @@ cd DonutDock
 ./build.sh --install
 ```
 
-macOS will ask for **Accessibility** permission. That's how one app is allowed to resize another's windows, and DonutDock uses it for nothing else. If you say no, everything but the full-height windows still works.
+### Full-height windows
+
+DonutDock may only resize the windows of other apps if you allow it in System Settings, under Privacy & Security:
+
+- **macOS 27.3 and later:** open **System & App Protection Override**, click **+** and choose DonutDock. With **Choose Apps** you pick the apps whose windows it may resize. Set those to **Always**. With **Override System Protections** it's every app.
+- **macOS 27.0 to 27.2:** turn on DonutDock under **Device Control and Data Access**.
+- **macOS 15 and 26:** turn on DonutDock under **Accessibility**.
+
+macOS warns that an app you allow this could see and do far more than that, and it's right: there's no smaller permission for resizing windows. DonutDock uses it for nothing else. Without it, everything but the full-height windows works.
 
 ## Good to know
 

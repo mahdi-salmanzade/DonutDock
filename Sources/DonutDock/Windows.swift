@@ -71,16 +71,50 @@ nonisolated struct DockSpace: Codable, Equatable {
     }
 }
 
+/// Which apps macOS lets us resize the windows of. That's up to the user, in System Settings.
+enum WindowAccess {
+    case none, someApps, allApps
+
+    static var current: Self {
+        guard AXIsProcessTrusted() else { return .none }
+        // From macOS 27.3 on, that's also true if it's only for some apps.
+        guard #available(macOS 27.3, *) else { return .allApps }
+        return isAllowed(kAXTrustedCheckTargetAllApplications) ? .allApps : .someApps
+    }
+
+    /// Always look here first. If we as much as ask any other app about its windows, macOS has a question for the user.
+    func includes(_ app: NSRunningApplication) -> Bool {
+        switch self {
+        case .none: return false
+        case .allApps: return true
+        case .someApps:
+            guard #available(macOS 27.3, *), let id = app.bundleIdentifier else { return false }
+            return Self.isAllowed(id as CFString)
+        }
+    }
+
+    @available(macOS 27.3, *)
+    private static func isAllowed(_ target: CFString) -> Bool {
+        AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionTargetBundleIdentifier: target] as CFDictionary)
+    }
+
+    /// Where to find it, under Privacy & Security.
+    static var page: String {
+        if #available(macOS 27.3, *) { return "System & App Protection Override" }
+        if #available(macOS 27, *) { return "Device Control and Data Access" }
+        return "Accessibility"
+    }
+}
+
 /// Lets windows use the space the Dock leaves behind, and has them make room again when it comes back.
 @Observable
 final class WindowFitter {
-    /// macOS only lets an app resize other apps' windows if the user allows it, under Accessibility in System Settings.
-    private(set) var isAllowed = AXIsProcessTrusted()
+    private(set) var access = WindowAccess.current
     private(set) var isOn = false
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let mover = WindowMover()
-    @ObservationIgnored private var newWindows: NewWindows?
+    @ObservationIgnored private var newWindows: [pid_t: NewWindows] = [:]
     @ObservationIgnored private var following: Task<Void, Never>?
 
     init(defaults: UserDefaults = .standard) { self.defaults = defaults }
@@ -101,7 +135,7 @@ final class WindowFitter {
     func turnOn() {
         guard !isOn else { return }
         isOn = true
-        if !isAllowed, !defaults.bool(forKey: "hasAskedForAccessibility") { askForPermission() }
+        if access == .none, !defaults.bool(forKey: "hasAskedForAccessibility") { askForPermission() }
         fit()
     }
 
@@ -110,12 +144,16 @@ final class WindowFitter {
         guard isOn else { return nil }
         isOn = false
         following?.cancel()
-        newWindows = nil
-        guard isAllowed, let space else { return nil }
-        return Task { await mover.clear(space, apps: Self.apps, screens: Self.screens) }
+        newWindows = [:]
+        guard WindowAccess.current != .none, let space else { return nil }
+        let screens = Self.screens
+        let apps = Self.apps(NSWorkspace.shared.runningApplications) { space.cleared($0, on: screens) != nil }
+        return Task { await mover.clear(space, apps: apps, screens: screens) }
     }
 
-    /// Has macOS explain what this is for and offer to open the right page of System Settings.
+    /// Has macOS explain what this is for and offer to open the right page of System Settings. From 27.3 on it only does that
+    /// for assistive apps, even if we ask for all applications like its documentation says. Others just get listed on that page,
+    /// so the settings window explains what to do there.
     func askForPermission() {
         defaults.set(true, forKey: "hasAskedForAccessibility")
         AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
@@ -123,49 +161,63 @@ final class WindowFitter {
 
     /// Call this whenever the user may have just been to System Settings.
     func checkPermission() {
-        let isAllowed = AXIsProcessTrusted()
-        guard isAllowed != self.isAllowed else { return }
-        self.isAllowed = isAllowed
+        let access = WindowAccess.current
+        guard access != self.access else { return }
+        self.access = access
+        newWindows = [:]
         fit()
     }
 
-    /// Stretches the windows of `apps` that stop where the Dock was, or everyone's. As long as the Dock is still there,
-    /// macOS won't let them.
-    func fit(_ apps: [pid_t]? = nil) {
-        guard isOn, isAllowed, let space, !NSScreen.screens.contains(where: { DockSpace(screen: $0.frame, visible: $0.visibleFrame) != nil }) else { return }
-        Task { await mover.fill(space, apps: apps ?? Self.apps, screens: Self.screens) }
+    /// Stretches the windows of `apps` that stop where the Dock was. As long as the Dock is still there, macOS won't let them.
+    func fit(_ apps: [NSRunningApplication] = NSWorkspace.shared.runningApplications) {
+        guard isOn, let space, !NSScreen.screens.contains(where: { DockSpace(screen: $0.frame, visible: $0.visibleFrame) != nil }) else { return }
+        let screens = Self.screens
+        let apps = Self.apps(apps) { space.filled($0, on: screens) != nil }
+        if !apps.isEmpty { Task { await mover.fill(space, apps: apps, screens: screens) } }
     }
 
     /// Apps remember the size of their windows from when the Dock was there, so new ones need the same.
     func appActivated(_ app: NSRunningApplication) {
         checkPermission()
-        guard isOn, isAllowed, app.activationPolicy == .regular else { return }
+        guard isOn, app.activationPolicy == .regular, access.includes(app) else { return }
         let id = app.processIdentifier
-        newWindows = nil
+        let running = NSWorkspace.shared.runningApplications.map(\.processIdentifier)
+        newWindows = newWindows.filter { running.contains($0.key) }
         following?.cancel()
         following = Task { [weak self] in
             // An app that's only just starting may not be ready to answer, so there's a second try.
             for delay in [0, 1] {
                 try? await Task.sleep(for: .seconds(delay))
                 guard let self, !Task.isCancelled else { return }
-                if newWindows == nil {
+                if newWindows[id] == nil {
                     let new = await NewWindows(of: id) { [weak self] in
-                        // They often get their real size only just after they appear.
+                        // They often get their real size only just after they appear, and some take a while to do that.
                         Task {
-                            try? await Task.sleep(for: .milliseconds(200))
-                            self?.fit([id])
+                            for delay in [0.2, 0.8] {
+                                try? await Task.sleep(for: .seconds(delay))
+                                self?.fit([app])
+                            }
                         }
                     }
                     if Task.isCancelled { return }
-                    newWindows = new
+                    newWindows[id] = new
                 }
-                fit([id])
+                fit([app])
             }
         }
     }
 
-    private static var apps: [pid_t] {
-        NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.map(\.processIdentifier)
+    /// The ones that have something to do and that we may ask to. Anyone can see where the windows on screen are, but asking an app
+    /// about them takes time, and from macOS 27.3 on the menu bar shows it.
+    private static func apps(_ apps: [NSRunningApplication], withWindowsThat shouldChange: (CGRect) -> Bool) -> [pid_t] {
+        let access = WindowAccess.current
+        guard access != .none else { return [] }
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        let owners = windows.filter { window in
+            guard window[kCGWindowLayer as String] as? Int == 0, let bounds = window[kCGWindowBounds as String] as? NSDictionary else { return false }
+            return CGRect(dictionaryRepresentation: bounds).map(shouldChange) ?? false
+        }.compactMap { $0[kCGWindowOwnerPID as String] as? pid_t }
+        return apps.filter { $0.activationPolicy == .regular && owners.contains($0.processIdentifier) && access.includes($0) }.map(\.processIdentifier)
     }
 
     /// The main one first, with y pointing down from its top, as in the Accessibility API.

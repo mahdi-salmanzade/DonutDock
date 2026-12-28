@@ -51,7 +51,7 @@ struct SettingsView: View {
                     Text("Your Mac uses this corner to \(action). DonutDock will use it instead, unless you pick another.")
                 }
                 if !dock.hidesItself {
-                    Text("Windows get to use the Dock’s space too. macOS will ask you to allow that under Accessibility.")
+                    Text("Windows get to use the Dock’s space too, once you allow that in System Settings.")
                 }
                 Text("Quit DonutDock and the Dock is back, just as it was.").foregroundStyle(.secondary)
             }
@@ -95,10 +95,10 @@ struct SettingsView: View {
             row("Hide the Dock", detail: "It comes back when you quit DonutDock.") {
                 Toggle("Hide the Dock", isOn: $preferences.hidesDock)
             }
-            row("Full-height windows", detail: "Windows that stopped at the Dock use its space too.") {
+            row("Full-height windows", detail: "Windows that stopped at the Dock use its space too\(windows.access == .someApps ? ", in the apps you allowed" : "").") {
                 Toggle("Full-height windows", isOn: $preferences.fillsScreen).disabled(!preferences.hidesDock)
             }
-            if windows.isOn, !windows.isAllowed { permissionNotice }
+            if windows.isOn, windows.access == .none { permissionNotice }
             row("Animations", detail: animationDetail) {
                 Toggle("Animations", isOn: $preferences.animates)
             }
@@ -117,8 +117,12 @@ struct SettingsView: View {
     }
 
     private var permissionNotice: some View {
-        notice("To resize the windows of other apps, macOS needs your OK. Turn on DonutDock under Accessibility.",
-               button: "Open System Settings", color: .yellow) {
+        let steps = if #available(macOS 27.3, *) {
+            "Under \(WindowAccess.page), click + and choose DonutDock. You can allow it for all apps or just some."
+        } else {
+            "Turn on DonutDock under \(WindowAccess.page)."
+        }
+        return notice("To resize the windows of other apps, macOS needs your OK. \(steps)", button: "Open System Settings", color: .yellow) {
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
         }
     }
