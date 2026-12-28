@@ -25,20 +25,21 @@ nonisolated struct DockSpace: Codable, Equatable {
         NSScreen.screens.lazy.compactMap { DockSpace(screen: $0.frame, visible: $0.visibleFrame) }.first
     }
 
-    /// The Dock grows and shrinks a little as apps come and go, and terminals only do whole lines, so windows don't all line up exactly.
+    /// The Dock grows and shrinks a little as apps come and go, so windows don't all line up exactly.
     private static let slack: CGFloat = 12
+    /// Terminals only do whole lines of text, so even one that's as tall as it gets may stop almost a line short.
+    private static let line: CGFloat = 40
 
     /// Where a window that stopped at the Dock goes now that it can reach the edge of its screen. Nil for any other window.
-    /// As in the Accessibility API, y points down here.
+    /// As in the Accessibility API, y points down here. The screens start below the menu bar.
     func filled(_ window: CGRect, on screens: [CGRect]) -> CGRect? {
-        guard let screen = Self.screen(of: window, screens), case let gap = gap(window, screen), abs(gap - size) <= Self.slack else { return nil }
+        guard let screen = Self.screen(of: window, screens), let gap = gap(window, screen, about: size) else { return nil }
         return extend(window, by: gap)
     }
 
     /// The way back: where a window at the edge of the screen goes to make room for the Dock. The main screen comes first in `screens`.
     func cleared(_ window: CGRect, on screens: [CGRect]) -> CGRect? {
-        guard let screen = Self.screen(of: window, screens), screen == home(among: screens),
-              case let gap = gap(window, screen), abs(gap) <= Self.slack else { return nil }
+        guard let screen = Self.screen(of: window, screens), screen == home(among: screens), let gap = gap(window, screen, about: 0) else { return nil }
         return extend(window, by: gap - size)
     }
 
@@ -60,12 +61,15 @@ nonisolated struct DockSpace: Codable, Equatable {
         return screens.max { overlap($0) < overlap($1) }
     }
 
-    private func gap(_ window: CGRect, _ screen: CGRect) -> CGFloat {
-        switch edge {
+    /// How far from the Dock's edge the window ends. Nil if that isn't about `expected`.
+    private func gap(_ window: CGRect, _ screen: CGRect, about expected: CGFloat) -> CGFloat? {
+        let gap = switch edge {
         case .left: window.minX - screen.minX
         case .right: screen.maxX - window.maxX
         case .bottom: screen.maxY - window.maxY
         }
+        let isFullHeight = edge == .bottom && abs(window.minY - screen.minY) <= Self.slack
+        return (-Self.slack...(isFullHeight ? Self.line : Self.slack)).contains(gap - expected) ? gap : nil
     }
 
     private func extend(_ window: CGRect, by distance: CGFloat) -> CGRect {
@@ -238,10 +242,12 @@ final class WindowFitter {
         return apps.filter { $0.activationPolicy == .regular && owners.contains($0.processIdentifier) && access.includes($0) }.map(\.processIdentifier)
     }
 
-    /// The main one first, with y pointing down from its top, as in the Accessibility API.
+    /// Without their menu bars and the main one first, with y pointing down from its top, as in the Accessibility API.
     private static var screens: [CGRect] {
         let top = NSScreen.screens.first?.frame.maxY ?? 0
-        return NSScreen.screens.map { CGRect(x: $0.frame.minX, y: top - $0.frame.maxY, width: $0.frame.width, height: $0.frame.height) }
+        return NSScreen.screens.map {
+            CGRect(x: $0.frame.minX, y: top - $0.visibleFrame.maxY, width: $0.frame.width, height: $0.visibleFrame.maxY - $0.frame.minY)
+        }
     }
 }
 
@@ -272,8 +278,15 @@ actor WindowMover {
 
     func clear(_ space: DockSpace, apps: [pid_t], screens: [CGRect]) {
         for window in apps.flatMap({ windows(of: $0) }) {
-            guard let frame = window.frame, let new = space.cleared(frame, on: screens) else { continue }
+            guard let frame = window.frame, var new = space.cleared(frame, on: screens) else { continue }
+            let room = new.height
             window.move(from: frame, to: new)
+            // macOS rounds a terminal to the nearest whole line of text, and that may be one too many.
+            for _ in 0..<3 {
+                guard let result = window.frame, result.height > room + 1, result.height < frame.height else { break }
+                new.size.height -= 10
+                window.move(from: result, to: new)
+            }
         }
         triesLeft = [:]
     }

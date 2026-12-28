@@ -50,6 +50,7 @@ macOS warns that an app you allow this could see and do far more than that, and 
 ## Good to know
 
 - The Dock can't be turned off, so DonutDock hides it, with macOS's own auto-hide and a delay so long that it never shows up. If the corner you picked already does something, such as putting the display to sleep, that's paused too. Both go back to how they were when you quit.
+- Terminal makes its windows a whole number of text lines tall, so a thin strip may stay free below them. That isn't the Dock's space, and no other app can fill it. How thick it is depends on the text size.
 - If DonutDock ever crashes, the Dock stays hidden. Open DonutDock and quit it to get it back. If you've already deleted it, run `defaults write com.apple.dock autohide -bool false; defaults delete com.apple.dock autohide-delay; killall Dock` in Terminal.
 - Windows in other Spaces get their full height when you go there. When you quit, only the ones in the Space you're in make room for the Dock again.
 - The donut shows what's in your Dock. To add, remove or rearrange apps, turn off **Hide the Dock** in the settings for a moment.

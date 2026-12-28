@@ -3,8 +3,8 @@ import SwiftUI
 import Testing
 @testable import DonutDock
 
-/// A 16-inch MacBook Pro, with y pointing down.
-private let screen = CGRect(x: 0, y: 0, width: 2056, height: 1329)
+/// A 16-inch MacBook Pro below its menu bar, with y pointing down.
+private let screen = CGRect(x: 0, y: 40, width: 2056, height: 1289)
 private let dock = DockSpace(edge: .bottom, size: 93)
 
 @Test func measuresTheDock() {
@@ -15,7 +15,7 @@ private let dock = DockSpace(edge: .bottom, size: 93)
     #expect(DockSpace(screen: frame, visible: CGRect(x: 0, y: 0, width: 2056, height: 1289)) == nil, "hidden")
 }
 
-@Test(arguments: [CGFloat(1196), 1191, 1189])
+@Test(arguments: [CGFloat(1196), 1191, 1189, 1168])
 func windowsThatStoppedAtTheDockReachTheBottom(height: CGFloat) {
     let window = CGRect(x: 0, y: 40, width: 2056, height: height)
     #expect(dock.filled(window, on: [screen]) == CGRect(x: 0, y: 40, width: 2056, height: 1289))
@@ -24,6 +24,8 @@ func windowsThatStoppedAtTheDockReachTheBottom(height: CGFloat) {
 @Test(arguments: [
     CGRect(x: 651, y: 321, width: 754, height: 625), CGRect(x: 800, y: 372, width: 360, height: 700),
     CGRect(x: 0, y: 40, width: 2056, height: 1289), CGRect(x: 0, y: 0, width: 2056, height: 1329),
+    // Too short to be about whole lines of text, or not as tall as it gets.
+    CGRect(x: 0, y: 40, width: 2056, height: 1150), CGRect(x: 100, y: 200, width: 800, height: 1008),
 ])
 func otherWindowsAreLeftAlone(window: CGRect) {
     #expect(dock.filled(window, on: [screen]) == nil)
@@ -32,6 +34,13 @@ func otherWindowsAreLeftAlone(window: CGRect) {
 @Test(arguments: [CGFloat(-5), 0, 3, 8])
 func terminalsMakeRoomEvenIfTheyDontQuiteReachTheEdge(gap: CGFloat) {
     #expect(dock.cleared(CGRect(x: 100, y: 200, width: 800, height: 1129 - gap), on: [screen]) == CGRect(x: 100, y: 200, width: 800, height: 1036))
+}
+
+@Test func aTerminalAsTallAsItGetsMayBeALineShort() {
+    // 39 lines of large text. There's no room for the 40th.
+    #expect(dock.cleared(CGRect(x: 0, y: 40, width: 2056, height: 1261), on: [screen]) == CGRect(x: 0, y: 40, width: 2056, height: 1196))
+    #expect(dock.cleared(CGRect(x: 0, y: 40, width: 2056, height: 1240), on: [screen]) == nil)
+    #expect(dock.cleared(CGRect(x: 100, y: 200, width: 800, height: 1101), on: [screen]) == nil)
 }
 
 @Test func onlyTheDocksOwnScreenMakesRoom() {
