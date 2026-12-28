@@ -101,7 +101,7 @@ struct DonutView: View {
     /// The icon does all the work of showing what's selected, in its own shape: it swells, and its shadow gets deeper.
     private func icon(_ slot: DonutLayout.Slot, in layout: DonutLayout) -> some View {
         let size = layout.metrics.icon
-        let item = donut.items[slot.id]
+        let item = donut.items[slot.id], badge = donut.badges.current[slot.id]
         let isSelected = donut.selection == .item(slot.id) && layout == donut.layout
         let isPressed = isSelected && donut.isPressed
         let swell = layout == donut.layout ? layout.swell(of: slot, near: donut.spot) : 0
@@ -111,6 +111,14 @@ struct DonutView: View {
             .interpolation(.high)
             .frame(width: size, height: size)
             .brightness(isPressed ? -0.2 : 0)
+            .overlay(alignment: .topTrailing) {
+                ZStack {
+                    if let badge {
+                        Badge(text: badge, icon: size).transition(.scale(donut.isAnimated ? 0.3 : 1).combined(with: .opacity))
+                    }
+                }
+                .animation(donut.isAnimated ? .pop : .easeOut(duration: 0.15), value: badge)
+            }
             .scaleEffect(isPressed ? scale * 0.92 : scale)
             .shadow(color: .black.opacity(isSelected ? 0.35 : 0), radius: isSelected ? 7 : 0, y: isSelected ? 4 : 0)
             .overlay(alignment: .bottom) {
@@ -120,7 +128,7 @@ struct DonutView: View {
             }
             .accessibilityElement()
             .accessibilityLabel(item?.name ?? "")
-            .accessibilityValue(item?.isRunning == true ? "Open" : "")
+            .accessibilityValue([item?.isRunning == true ? "Open" : nil, badge].compactMap(\.self).joined(separator: ", "))
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { donut.choose(.item(slot.id)) }
     }
@@ -187,6 +195,29 @@ struct DonutView: View {
             .zIndex(2)  // over the icons, and it has to be set for the bubble to stay there while it disappears
             .accessibilityHidden(true)
         }
+    }
+}
+
+/// A badge with the size and colors of the Dock's own. It's only as wide as it has to be.
+private struct Badge: View {
+    let text: String
+    let icon: CGFloat
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: icon * 0.2))
+            .tracking(icon * -0.008)
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .foregroundStyle(.white)
+            .padding(.horizontal, icon * 0.065)
+            .frame(minWidth: icon * 0.39)
+            .frame(height: icon * 0.39)
+            .background {
+                Capsule()
+                    .fill(Color(red: 1, green: 0.23, blue: 0.19).opacity(0.94))
+                    .shadow(color: .black.opacity(0.33), radius: icon * 0.045, y: icon * 0.018)
+            }
     }
 }
 

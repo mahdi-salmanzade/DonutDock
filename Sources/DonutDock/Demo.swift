@@ -77,7 +77,8 @@ final class Demo {
             for _ in 0..<(20 - index) { if let item = Self.item(name) { usage.record(item.id) } }
         }
         let isCalm = options.contains("calm")
-        return Donut(usage: usage, contents: Self.contents, animates: { !isCalm }, launch: { _ in })
+        let badges = Badges(defaults: defaults) { ["com.apple.mail": "3", "com.apple.MobileSMS": "12"] }
+        return Donut(usage: usage, badges: badges, contents: Self.contents, animates: { !isCalm }, launch: { _ in })
     }
 
     private func show(_ look: Backdrop.Look) {

@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let dock = DockSettings()
     private let usage = Usage()
     private let windows = WindowFitter()
-    private lazy var donut = Donut(usage: usage) { [preferences] in preferences.animates }
+    private lazy var donut = Donut(usage: usage, badges: Badges()) { [preferences] in preferences.animates }
     private lazy var trigger = CornerTrigger { [weak self] in self?.donut.open(in: $0, of: $1) }
     private var pointer: PointerWatcher?
     private var hotKey: HotKey?

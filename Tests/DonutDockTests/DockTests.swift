@@ -65,6 +65,40 @@ func ringsNestAsTheDockGrows(pinned: Int, others: Int, size: Int, rings: [Int]) 
     #expect(DockContents.arcs(ranked: (0..<5).map { app("\($0)") }, capacities: [4, 6, 8]).map(\.count) == [4, 1])
 }
 
+@Test func readsBadges() {
+    #expect(Badges.text(in: ["label": "3"]) == "3")
+    #expect(Badges.text(in: ["label": "99+"]) == "99+")
+    #expect(Badges.text(in: ["label": " "]) == nil)
+    #expect(Badges.text(in: ["label": NSNull()]) == nil)
+    #expect(Badges.text(in: [String: Any]()) == nil)
+    #expect(Badges.text(in: nil) == nil)
+}
+
+@Test @MainActor func aBadgeStaysHidden() {
+    let name = "badge-tests-\(UUID())", defaults = UserDefaults(suiteName: name)!
+    defer { defaults.removePersistentDomain(forName: name) }
+    func badges() -> Badges {
+        let badges = Badges(defaults: defaults) { ["mail": "3", "chat": "99+"] }
+        badges.refresh()
+        return badges
+    }
+    /// What the menu offers, after choosing it.
+    func choose(_ badges: Badges, _ id: String) -> [String] {
+        let menu = NSMenu()
+        badges.addAction(to: menu, for: id)
+        if let item = menu.items.first, let action = item.action { _ = item.target?.perform(action) }
+        return menu.items.map(\.title)
+    }
+    let first = badges()
+    #expect(choose(first, "notes") == [])  // it has none
+    #expect(choose(first, "chat") == ["Hide Badge"])
+    #expect(first.current == ["mail": "3"])
+    let second = badges()  // after starting again
+    #expect(second.current == ["mail": "3"])
+    #expect(choose(second, "chat") == ["Show Badge"])
+    #expect(second.current == ["mail": "3", "chat": "99+"])
+}
+
 // MARK: Changing the Dock's settings
 
 extension UserDefaults {

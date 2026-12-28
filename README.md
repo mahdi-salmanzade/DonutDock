@@ -9,6 +9,7 @@ Swaps the Dock for a donut in the corner of your screen.
 - Point at the bottom-left corner for a quarter ring with the apps you use most and the ones that are open
 - Click the arrow and it rolls out into the full donut: your whole Dock, one ring inside another
 - Pick another corner, or give it a keyboard shortcut
+- Badges, such as the number of unread messages, show on the icons
 - Right-click an app to show, hide or quit it
 - Windows get the space the Dock used to take
 - Liquid Glass on macOS 26 and later, frosted glass before that
@@ -45,7 +46,9 @@ macOS warns that an app you allow this could see and do far more than that, and 
 - Windows in other Spaces get their full height when you go there. When you quit, only the ones in the Space you're in make room for the Dock again.
 - The donut shows what's in your Dock. To add, remove or rearrange apps, turn off **Hide the Dock** in the settings for a moment.
 - A ring holds 14 items, or 12 on 13- and 14-inch Macs.
-- It has no badges and doesn't show minimized windows, and you can't drop files on an app.
+- Badges come from the apps that are open. Some apps, such as Messages, leave theirs to Notification Center, and those may be missing. One that you've turned off in System Settings may show up anyway. To get rid of it, right-click the app and choose **Hide Badge**.
+- When the Dock is back, it only shows an app's badge again once the app changes it. That's how macOS starts the Dock.
+- It doesn't show minimized windows, and you can't drop files on an app.
 - On macOS 26 and later, the donut's glass takes a few hundred megabytes of memory while it's open. They're given back when it closes.
 - Which apps you use most is worked out on your Mac, and stays there.
 - If **Reduce Motion** is on, the donut fades instead of moving. There's a switch for that in the settings.

@@ -13,6 +13,7 @@ final class Donut {
     private(set) var full = DonutLayout.quarter([], corner: .bottomLeft, metrics: Metrics(diagonal: 16))
     private(set) var items: [String: DockItem] = [:]
     private(set) var icons: [String: NSImage] = [:]
+    let badges: Badges
 
     private(set) var selection: DonutLayout.Target?
     /// What the icons swell around: the pointer, or the selected item when it's the keyboard.
@@ -34,11 +35,13 @@ final class Donut {
     @ObservationIgnored private var isShowingMenu = false
     @ObservationIgnored private var lastToggle = Date.distantPast
     @ObservationIgnored private var leaving: Task<Void, Never>?
+    @ObservationIgnored private var watchingBadges: Task<Void, Never>?
     @ObservationIgnored private var escape: HotKey?
 
-    init(usage: Usage, contents: @escaping () -> DockContents = { .current() }, animates: @escaping () -> Bool,
+    init(usage: Usage, badges: Badges, contents: @escaping () -> DockContents = { .current() }, animates: @escaping () -> Bool,
          launch: @escaping (DockItem) -> Void = { $0.open() }) {
         self.usage = usage
+        self.badges = badges
         self.contents = contents
         self.animates = animates
         self.launch = launch
@@ -89,6 +92,18 @@ final class Donut {
             pointerMoved(to: screenCorner)  // so that a click counts even if the pointer stays put
         }
         listenForEscape()
+        watchBadges()
+    }
+
+    /// Messages may come in while the donut is open.
+    private func watchBadges() {
+        watchingBadges = Task { [weak self] in
+            while true {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, let self else { return }
+                badges.refresh()
+            }
+        }
     }
 
     /// Without the keyboard, Esc has to be asked for separately.
@@ -100,6 +115,7 @@ final class Donut {
         guard isOpen else { return }
         isOpen = false
         stay()
+        watchingBadges?.cancel()
         escape = nil
         isPressed = false
         panel.ignoresMouseEvents = picked == nil  // or the second half of a double click would go to whatever is underneath
@@ -159,6 +175,7 @@ final class Donut {
 
         items = Dictionary((contents.pinned + contents.others + arcs.joined()).map { ($0.id, $0) }) { first, _ in first }
         icons = items.mapValues(\.icon)
+        badges.refresh()
 
         // Room for the donut, plus the names of the apps around its edge.
         let side = max(quarter.reach, full.reach) + 90
@@ -248,6 +265,7 @@ final class Donut {
         let menu = NSMenu()
         if case .item(let id) = selection, let item = items[id] { item.addActions(to: menu) { [weak self] in self?.close() } }
         if !menu.items.isEmpty { menu.addItem(.separator()) }
+        if case .item(let id) = selection { badges.addAction(to: menu, for: id) }
         menu.addItem("DonutDock Settings…") { [weak self] in
             self?.close()
             self?.showSettings()
