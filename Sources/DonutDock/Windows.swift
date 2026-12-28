@@ -111,6 +111,7 @@ enum WindowAccess {
 final class WindowFitter {
     private(set) var access = WindowAccess.current
     private(set) var isOn = false
+    var needsPermission: Bool { isOn && access == .none }
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let mover = WindowMover()
@@ -270,12 +271,16 @@ actor WindowMover {
     }
 }
 
-private nonisolated extension AXUIElement {
+nonisolated extension AXUIElement {
     func value(_ attribute: String) -> CFTypeRef? {
         var value: CFTypeRef?
         return AXUIElementCopyAttributeValue(self, attribute as CFString, &value) == .success ? value : nil
     }
 
+    var children: [AXUIElement] { value(kAXChildrenAttribute) as? [AXUIElement] ?? [] }
+}
+
+private nonisolated extension AXUIElement {
     var frame: CGRect? {
         guard let position = value(kAXPositionAttribute), let size = value(kAXSizeAttribute) else { return nil }
         var frame = CGRect.zero

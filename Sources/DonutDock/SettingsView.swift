@@ -98,7 +98,7 @@ struct SettingsView: View {
             row("Full-height windows", detail: "Windows that stopped at the Dock use its space too\(windows.access == .someApps ? ", in the apps you allowed" : "").") {
                 Toggle("Full-height windows", isOn: $preferences.fillsScreen).disabled(!preferences.hidesDock)
             }
-            if windows.isOn, windows.access == .none { permissionNotice }
+            if windows.needsPermission { permissionNotice }
             row("Animations", detail: animationDetail) {
                 Toggle("Animations", isOn: $preferences.animates)
             }
@@ -122,7 +122,7 @@ struct SettingsView: View {
         } else {
             "Turn on DonutDock under \(WindowAccess.page)."
         }
-        return notice("To resize the windows of other apps, macOS needs your OK. \(steps)", button: "Open System Settings", color: .yellow) {
+        return notice("DonutDock needs your OK to resize other apps’ windows, and to list them when you right-click an app. \(steps)", button: "Open System Settings", color: .yellow) {
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
         }
     }

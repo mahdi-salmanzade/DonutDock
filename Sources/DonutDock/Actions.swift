@@ -35,15 +35,24 @@ extension DockItem {
         }
     }
 
+    /// The app's open windows, if the user lets us ask for them.
+    func windows() async -> [AppWindow] {
+        guard let running, WindowAccess.current.includes(running) else { return [] }
+        return await AppWindow.all(of: running)
+    }
+
     /// `done` closes the donut.
-    func addActions(to menu: NSMenu, done: @escaping () -> Void) {
-        menu.addItem(running == nil ? "Open" : "Show") { done(); open() }
+    func addActions(to menu: NSMenu, windows: [AppWindow] = [], done: @escaping () -> Void) {
+        menu.addItems(for: windows, done: done)
+        if !windows.isEmpty { menu.addItem(.separator()) }
+        if running == nil { menu.addItem("Open") { done(); open() } }
         if url.isFileURL, kind != .trash {
             menu.addItem("Show in Finder") { done(); NSWorkspace.shared.activateFileViewerSelecting([url]) }
         }
         guard let running else { return }
         menu.addItem(.separator())
-        menu.addItem("Hide") { done(); running.hide() }
+        if let showAll = running.showAllWindows { menu.addItem("Show All Windows") { done(); showAll() } }
+        if running.isHidden { menu.addItem("Show") { done(); open() } } else { menu.addItem("Hide") { done(); running.hide() } }
         guard id != "com.apple.finder" else { return }
         menu.addItem("Quit") { done(); running.terminate() }
         // Hold Option, as in the Dock.
@@ -51,6 +60,25 @@ extension DockItem {
         force.isAlternate = true
         force.keyEquivalentModifierMask = .option
     }
+}
+
+private extension NSRunningApplication {
+    /// Lays out all its windows side by side, like the item of that name in the Dock's menu. That's the Dock's doing, and there's
+    /// no public way to ask for it. Nil if a future macOS takes the private one away.
+    var showAllWindows: (() -> Void)? {
+        guard let send = Self.sendToDock else { return nil }
+        return { [self] in
+            activate()
+            Task {
+                let deadline = ContinuousClock.now + .seconds(1)
+                while !isActive, .now < deadline { try? await Task.sleep(for: .milliseconds(20)) }
+                if isActive { _ = send("com.apple.expose.front.awake" as CFString, 0) }  // it's always about the app in front
+            }
+        }
+    }
+
+    private typealias SendToDock = @convention(c) (CFString, Int32) -> Int32
+    private static let sendToDock = dlsym(dlopen(nil, RTLD_LAZY), "CoreDockSendNotification").map { unsafeBitCast($0, to: SendToDock.self) }
 }
 
 extension NSMenu {

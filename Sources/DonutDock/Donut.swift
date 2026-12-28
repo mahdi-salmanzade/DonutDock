@@ -25,6 +25,8 @@ final class Donut {
     var layout: DonutLayout { isFull ? full : quarter }
 
     @ObservationIgnored var showSettings: () -> Void = {}
+    /// Whether the user has yet to let us near other apps' windows. The settings explain how.
+    @ObservationIgnored var needsPermission: () -> Bool = { false }
     @ObservationIgnored private let usage: Usage
     @ObservationIgnored private let contents: () -> DockContents
     @ObservationIgnored private let animates: () -> Bool
@@ -261,17 +263,34 @@ final class Donut {
     }
 
     func showMenu(for event: NSEvent, in view: NSView) {
-        guard isOpen, let selection else { return }
+        guard isOpen, !isShowingMenu, let selection else { return }
+        isShowingMenu = true
+        escape = nil  // it belongs to the menu for now
+        let item: DockItem? = if case .item(let id) = selection { items[id] } else { nil }
+        Task { [weak self] in
+            let windows = await item?.windows() ?? []
+            let open: @MainActor () -> Void = { self?.openMenu(for: item, windows: windows, event: event, in: view) }
+            // If the menu opened right here, on the main queue, nothing else on that queue would get its turn until it closes.
+            RunLoop.main.perform(inModes: [.common]) { MainActor.assumeIsolated(open) }
+        }
+    }
+
+    private func openMenu(for item: DockItem?, windows: [AppWindow], event: NSEvent, in view: NSView) {
+        defer { isShowingMenu = false }
+        guard isOpen else { return }
         let menu = NSMenu()
-        if case .item(let id) = selection, let item = items[id] { item.addActions(to: menu) { [weak self] in self?.close() } }
-        if !menu.items.isEmpty { menu.addItem(.separator()) }
-        if case .item(let id) = selection { badges.addAction(to: menu, for: id) }
-        menu.addItem("DonutDock Settings…") { [weak self] in
+        let openSettings = { [weak self] in
             self?.close()
             self?.showSettings()
         }
-        isShowingMenu = true
-        escape = nil  // it belongs to the menu for now
+        if let item, item.isRunning, needsPermission() {
+            menu.addItem("Allow Window List…", run: openSettings)
+            menu.addItem(.separator())
+        }
+        item?.addActions(to: menu, windows: windows) { [weak self] in self?.close() }
+        if !menu.items.isEmpty { menu.addItem(.separator()) }
+        if let item { badges.addAction(to: menu, for: item.id) }
+        menu.addItem("DonutDock Settings…", run: openSettings)
         NSMenu.popUpContextMenu(menu, with: event, for: view)
         isShowingMenu = false
         if isOpen { listenForEscape() }

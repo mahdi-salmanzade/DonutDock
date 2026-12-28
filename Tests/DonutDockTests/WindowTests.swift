@@ -57,3 +57,23 @@ func windowsMakeRoomAgain(edge: DockSpace.Edge) throws {
     #expect(dock.cleared(filled, on: [screen]) == window)
     #expect(dock.cleared(CGRect(x: -1500, y: 0, width: 400, height: 300), on: [screen]) == nil)
 }
+
+// MARK: The list of windows
+
+@MainActor @Test func listsWindowsLikeTheDock() {
+    let windows = [("Letter to Ann", "✓"), ("Budget 2027", "•"), ("Notes", "◆"), ("Plans", nil), ("Trip", "")].map {
+        AppWindow(title: $0, mark: $1, app: .current, element: AXUIElementCreateSystemWide())
+    }
+    let menu = NSMenu()
+    menu.addItems(for: windows) {}
+    #expect(menu.items.map(\.title) == ["Letter to Ann", "Budget 2027", "Notes", "Plans", "Trip"])
+    #expect(menu.items.map(\.state) == [.on, .on, .on, .off, .off])
+    let checkmark = NSMenuItem().onStateImage
+    #expect(menu.items.map { $0.onStateImage == checkmark } == [true, false, false, true, true])
+}
+
+@Test func longWindowNamesLoseTheirMiddle() {
+    #expect("Notes".shortened(to: 5) == "Notes")
+    #expect("Report draft 1".shortened(to: 9) == "Repo…ft 1")
+    #expect("Report draft 2".shortened(to: 8) == "Repo…t 2")
+}

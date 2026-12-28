@@ -11,6 +11,10 @@ struct DonutDockApp: App {
                 Button("Update to \(release.version)…") { delegate.showSettings() }
                 Divider()
             }
+            if delegate.windows.needsPermission {
+                Button("Allow Full-Height Windows…") { delegate.showSettings() }
+                Divider()
+            }
             Button("Open the Donut") { delegate.openDonut() }.disabled(!delegate.preferences.isSetUp)
             Divider()
             Button("Settings…") { delegate.showSettings() }.keyboardShortcut(",")
@@ -32,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let updater = Updater()
     let dock = DockSettings()
     private let usage = Usage()
-    private let windows = WindowFitter()
+    let windows = WindowFitter()
     private lazy var donut = Donut(usage: usage, badges: Badges()) { [preferences] in preferences.animates }
     private lazy var trigger = CornerTrigger { [weak self] in self?.donut.open(in: $0, of: $1) }
     private var pointer: PointerWatcher?
@@ -48,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         if makesWay() { return }
         donut.showSettings = { [weak self] in self?.showSettings() }
+        donut.needsPermission = { [windows] in windows.needsPermission }
         updater.willRestart = { [weak self] in self?.comesRightBack = true }
         updater.start()
         pointer = PointerWatcher { [weak self] point in
