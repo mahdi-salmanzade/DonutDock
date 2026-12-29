@@ -37,6 +37,8 @@ struct SettingsView: View {
     let guide: PermissionGuide
     @State private var opensAtLogin = LoginItem.isOn
     @State private var loginProblem: String?
+    /// What's picked the first time. Without it, the Dock would be back after every restart.
+    @State private var shouldOpenAtLogin = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -74,6 +76,8 @@ struct SettingsView: View {
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
 
+            Toggle("Open DonutDock when you log in", isOn: $shouldOpenAtLogin).toggleStyle(.checkbox)
+
             HStack {
                 Button("Keep the Dock") { finish(hidingDock: false) }
                 Button("Hide the Dock") { finish(hidingDock: true) }
@@ -87,6 +91,7 @@ struct SettingsView: View {
     private func finish(hidingDock: Bool) {
         preferences.hidesDock = hidingDock
         preferences.isSetUp = true
+        if shouldOpenAtLogin != LoginItem.isOn { setOpensAtLogin(shouldOpenAtLogin) }
     }
 
     // MARK: After that
@@ -118,7 +123,7 @@ struct SettingsView: View {
             row("Animations", detail: reduceMotion ? "Off because Reduce Motion is on in System Settings." : nil) {
                 Toggle("Animations", isOn: reduceMotion ? .constant(false) : $preferences.wantsAnimations).disabled(reduceMotion)
             }
-            row("Open at login", detail: loginProblem) {
+            row("Open at login", detail: loginProblem ?? (opensAtLogin || !preferences.hidesDock ? nil : "While this is off, the Dock is back after a restart.")) {
                 Toggle("Open at login", isOn: Binding(get: { opensAtLogin }, set: setOpensAtLogin))
             }
             Divider()
