@@ -10,7 +10,7 @@ Swaps the Dock for a donut in the corner of your screen.
 - Click the arrow and it rolls out into the full donut: your whole Dock, one ring inside another
 - Pick another corner, or give it a keyboard shortcut
 - Badges, such as the number of unread messages, show on the icons
-- Right-click an app to pick one of its windows, see them all side by side, hide it or quit it
+- Right-click an app to pick one of its windows or recent files, see all its windows side by side, hide it or quit it
 - Windows get the space the Dock used to take
 - Liquid Glass on macOS 26 and later, frosted glass before that
 - Updates itself from GitHub Releases when you click **Update and Restart**
@@ -35,9 +35,9 @@ cd DonutDock
 ./build.sh --install
 ```
 
-### Full-height windows and window lists
+### Full-height windows, window lists and recent files
 
-DonutDock may only resize the windows of other apps, or list them when you right-click an app, if you allow it in System Settings. Right-click any open app in the donut and choose **Allow Window List…**. That opens the right page, with a panel next to it that takes you through it step by step and goes away once DonutDock is allowed.
+DonutDock may only resize the windows of other apps, or list an app's windows and recent files when you right-click it, if you allow it in System Settings. Right-click any open app in the donut and choose **Allow Window List…**. That opens the right page, with a panel next to it that takes you through it step by step and goes away once DonutDock is allowed.
 
 If you'd rather find your own way, it's under Privacy & Security:
 
@@ -45,7 +45,7 @@ If you'd rather find your own way, it's under Privacy & Security:
 - **macOS 27.0 to 27.2:** turn on DonutDock under **Device Control and Data Access**.
 - **macOS 15 and 26:** turn on DonutDock under **Accessibility**.
 
-macOS warns that an app you allow this could see and do far more than that, and it's right: there's no smaller permission for this. DonutDock uses it for nothing else. Without it, everything but those two things works.
+macOS warns that an app you allow this could see and do far more than that, and it's right: there's no smaller permission for this. DonutDock uses it for nothing else. Without it, everything but those things works.
 
 ## Good to know
 
@@ -58,6 +58,7 @@ macOS warns that an app you allow this could see and do far more than that, and 
 - Badges come from the apps that are open. Some apps, such as Messages, leave theirs to Notification Center, and those may be missing. One that you've turned off in System Settings may show up anyway. To get rid of it, right-click the app and choose **Hide Badge**.
 - When the Dock is back, it only shows an app's badge again once the app changes it. That's how macOS starts the Dock.
 - Minimized windows are in the list you get when you right-click an app, marked with a ◆.
+- Recent files and projects come from the app's own **File → Open Recent** menu. So they only show while the app is open, and only if it has that menu.
 - **Show All Windows** is a view of macOS's own, so the Dock shows up in it until you've picked a window.
 - You can't drop files on an app.
 - On macOS 26 and later, the donut's glass takes a few hundred megabytes of memory while it's open. They're given back when it closes.

@@ -258,14 +258,14 @@ final class Donut {
         escape = nil  // it belongs to the menu for now
         let item: DockItem? = if case .item(let id) = selection { items[id] } else { nil }
         Task { [weak self] in
-            let windows = await item?.windows() ?? []
-            let open: @MainActor () -> Void = { self?.openMenu(for: item, windows: windows, event: event, in: view) }
+            let (windows, recents) = await item?.lists() ?? ([], [])
+            let open: @MainActor () -> Void = { self?.openMenu(for: item, windows: windows, recents: recents, event: event, in: view) }
             // If the menu opened right here, on the main queue, nothing else on that queue would get its turn until it closes.
             RunLoop.main.perform(inModes: [.common]) { MainActor.assumeIsolated(open) }
         }
     }
 
-    private func openMenu(for item: DockItem?, windows: [AppWindow], event: NSEvent, in view: NSView) {
+    private func openMenu(for item: DockItem?, windows: [AppWindow], recents: [RecentItem], event: NSEvent, in view: NSView) {
         defer { isShowingMenu = false }
         guard isOpen else { return }
         let menu = NSMenu()
@@ -276,7 +276,7 @@ final class Donut {
             }
             menu.addItem(.separator())
         }
-        item?.addActions(to: menu, windows: windows) { [weak self] in self?.close() }
+        item?.addActions(to: menu, windows: windows, recents: recents) { [weak self] in self?.close() }
         if !menu.items.isEmpty { menu.addItem(.separator()) }
         if let item { badges.addAction(to: menu, for: item.id) }
         menu.addItem("DonutDock Settings…") { [weak self] in

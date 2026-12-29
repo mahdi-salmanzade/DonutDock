@@ -103,6 +103,29 @@ func windowsMakeRoomAgain(edge: DockSpace.Edge) throws {
     #expect("Report draft 2".shortened(to: 8) == "Repo…t 2")
 }
 
+// MARK: Recent files
+
+@Test(arguments: [
+    // The standard menu, in German, and with nothing in it.
+    ([("Brief.txt", "_openRecentDocument:"), ("Plan.txt", "_openRecentDocument:"), ("", nil), ("Einträge löschen", "clearRecentDocuments:")], ["Brief.txt", "Plan.txt"]),
+    ([("Clear Menu", "clearRecentDocuments:")], []),
+    // The one of VS Code.
+    ([("Reopen Closed Editor", "itemSelected:"), ("", nil), ("~/Desktop/DonutDock", "itemSelected:"), ("/Volumes/Work/site (Workspace)", "itemSelected:"),
+      ("", nil), ("~/todo.md", "itemSelected:"), ("", nil), ("More…", "itemSelected:"), ("", nil), ("Clear Recently Opened…", "itemSelected:")],
+     ["~/Desktop/DonutDock", "/Volumes/Work/site (Workspace)", "~/todo.md"]),
+    // Not about recent files at all.
+    ([("Tab", "newTab:"), ("Window", "newWindow:")], []),
+] as [([(String, String?)], [String])])
+func findsRecentItems(menu: [(String, String?)], recent: [String]) {
+    let entries = menu.map { RecentItem.Entry(title: $0, action: $1, element: AXUIElementCreateSystemWide()) }
+    #expect(RecentItem.recent(in: entries).map(\.title) == recent)
+}
+
+@Test func recentItemsGoByTheirNames() {
+    #expect(RecentItem.names(for: ["~/Desktop/DonutDock", "~/work/app", "/Volumes/Disk/play/app", "~/todo.md", "/"]) == ["DonutDock", "app — work", "app — play", "todo.md", "/"])
+    #expect(RecentItem.names(for: ["Results 1/2.pdf", "Plan.txt —  Trip"]) == ["Results 1/2.pdf", "Plan.txt — Trip"])  // a name may have a slash in it
+}
+
 // MARK: The guide to System Settings
 
 @Test(arguments: [

@@ -35,16 +35,23 @@ extension DockItem {
         }
     }
 
-    /// The app's open windows, if the user lets us ask for them.
-    func windows() async -> [AppWindow] {
-        guard let running, WindowAccess.current.includes(running) else { return [] }
-        return await AppWindow.all(of: running)
+    /// The app's open windows and what it opened last, if the user lets us ask for them.
+    func lists() async -> (windows: [AppWindow], recents: [RecentItem]) {
+        guard let running, WindowAccess.current.includes(running) else { return ([], []) }
+        let start = ContinuousClock.now
+        async let windows = AppWindow.all(of: running)
+        async let recents = RecentItem.all(of: running)
+        let lists = await (windows, recents)
+        log.info("\(name, privacy: .public) lists \(lists.0.count) windows and \(lists.1.count) recent items after \(start.duration(to: .now), privacy: .public)")
+        return lists
     }
 
     /// `done` closes the donut.
-    func addActions(to menu: NSMenu, windows: [AppWindow] = [], done: @escaping () -> Void) {
+    func addActions(to menu: NSMenu, windows: [AppWindow] = [], recents: [RecentItem] = [], done: @escaping () -> Void) {
         menu.addItems(for: windows, done: done)
         if !windows.isEmpty { menu.addItem(.separator()) }
+        menu.addItems(for: recents, done: done)
+        if !recents.isEmpty { menu.addItem(.separator()) }
         if running == nil { menu.addItem("Open") { done(); open() } }
         if url.isFileURL, kind != .trash {
             menu.addItem("Show in Finder") { done(); NSWorkspace.shared.activateFileViewerSelecting([url]) }
