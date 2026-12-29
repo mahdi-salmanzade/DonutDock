@@ -284,8 +284,6 @@ final class Donut {
                 self?.close()
                 self?.showSettings()
             }
-            menu.addItem(.separator())
-            menu.addItem("Quit DonutDock") { NSApp.terminate(nil) }
         }
 
         let size = layout.metrics.icon * (1 + DonutView.magnification)
