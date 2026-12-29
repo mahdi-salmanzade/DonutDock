@@ -98,6 +98,14 @@ extension NSMenu {
         addItem(item)
         return item
     }
+
+    /// `size` has room for the items that only take another's place while a key is held, too.
+    var sizeWhenOpen: CGSize {
+        let alternates = items.enumerated().filter(\.element.isAlternate)
+        alternates.reversed().forEach { removeItem(at: $0.offset) }
+        defer { alternates.forEach { insertItem($0.element, at: $0.offset) } }
+        return size
+    }
 }
 
 private final class MenuAction: NSObject {

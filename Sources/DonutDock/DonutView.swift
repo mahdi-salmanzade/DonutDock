@@ -171,7 +171,7 @@ struct DonutView: View {
             .moves(with: donut, opening: .grow)
     }
 
-    /// The name of the selected item, above it like in the Dock. In the top corners there's more room below.
+    /// The name of the selected item, above it like in the Dock. In the top corners there's more room below. It makes way for the menu.
     @ViewBuilder private func label(on canvas: Canvas) -> some View {
         let layout = donut.layout
         if case .item(let id) = donut.selection, let slot = layout.slots.first(where: { $0.id == id }), let item = donut.items[id] {
@@ -188,8 +188,9 @@ struct DonutView: View {
                     .glass(in: .capsule)
                     .animation(nil, value: id)  // it slides from item to item, but has to fit the new name from the start
             }
-            .opacity(isTucked ? 0 : 1)
+            .opacity(isTucked || donut.isShowingMenu ? 0 : 1)
             .animation(.shrink, value: donut.isOpen)
+            .animation(.easeOut(duration: 0.1), value: donut.isShowingMenu)
             .transition(.scale(0.5, anchor: canvas.anchor(icon)).combined(with: .opacity))
             .zIndex(2)  // over the icons, and it has to be set for the bubble to stay there while it disappears
             .accessibilityHidden(true)

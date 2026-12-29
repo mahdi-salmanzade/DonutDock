@@ -142,3 +142,16 @@ func theGuideStaysBesideSystemSettings(window: CGRect, screen: CGRect, side: Hor
     let place = PermissionGuide.place(for: CGSize(width: 300, height: 400), beside: window, on: screen)
     #expect(place.side == side && place.origin == origin)
 }
+
+@MainActor @Test func menusAreMeasuredWithoutHiddenItems() {
+    let menu = NSMenu()
+    menu.addItem("Quit") {}
+    let size = menu.sizeWhenOpen
+    #expect(size == menu.size)
+
+    let force = menu.addItem("Force") {}
+    #expect(menu.sizeWhenOpen.height > size.height)
+    force.isAlternate = true
+    #expect(menu.sizeWhenOpen == size)
+    #expect(menu.items.map(\.title) == ["Quit", "Force"])
+}

@@ -147,3 +147,28 @@ func swollenIconsDoNotCollide(metrics: Metrics) {
     #expect(roll(.bottomLeft) < -1 && roll(.topRight) < -1, "clockwise")
     #expect(roll(.bottomRight) > 1 && roll(.topLeft) > 1, "anticlockwise")
 }
+
+@Test(arguments: [
+    // Away from the corner the donut is in: up and to the right from the bottom left, and so on.
+    (Corner.bottomLeft, CGPoint(x: 870, y: 570)), (.bottomRight, CGPoint(x: 600, y: 570)),
+    (.topLeft, CGPoint(x: 870, y: 200)), (.topRight, CGPoint(x: 600, y: 200)),
+])
+func menusOpenIntoTheScreen(corner: Corner, origin: CGPoint) {
+    let menu = corner.place(menu: CGSize(width: 200, height: 300), from: CGRect(x: 800, y: 500, width: 70, height: 70), in: CGRect(origin: .zero, size: screen))
+    #expect(menu == CGRect(origin: origin, size: CGSize(width: 200, height: 300)))
+}
+
+@Test(arguments: Corner.allCases, [CGSize(width: 180, height: 40), CGSize(width: 420, height: 720)])
+func evenLongMenusStayInViewAndOffTheirIcons(corner: Corner, size: CGSize) {
+    let space = CGRect(origin: .zero, size: smallScreen), origin = corner.point(in: space)
+    for layout in [DonutLayout.quarter([ids(0..<4), ids(4..<10), ids(10..<18)], corner: corner, metrics: small),
+                   DonutLayout.full([ids(0..<12), ids(12..<24), ids(24..<30)], corner: corner, metrics: small, space: smallScreen)] {
+        for slot in layout.slots {
+            let middle = layout.position(of: slot), side = layout.metrics.icon * (1 + DonutView.magnification)
+            let icon = CGRect(x: origin.x + middle.x - side / 2, y: origin.y + middle.y - side / 2, width: side, height: side)
+            let menu = corner.place(menu: size, from: icon, in: space)
+            #expect(space.contains(menu))
+            #expect(menu.intersection(icon).width * menu.intersection(icon).height < 0.01)
+        }
+    }
+}

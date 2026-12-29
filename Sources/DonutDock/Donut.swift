@@ -21,6 +21,7 @@ final class Donut {
     private(set) var isPressed = false
     /// The item that was picked, while the donut closes.
     private(set) var picked: String?
+    private(set) var isShowingMenu = false
 
     var layout: DonutLayout { isFull ? full : quarter }
 
@@ -35,7 +36,6 @@ final class Donut {
     @ObservationIgnored private let panel = DonutPanel()
     @ObservationIgnored private var screenCorner = CGPoint.zero
     @ObservationIgnored private var pointerHasArrived = false
-    @ObservationIgnored private var isShowingMenu = false
     @ObservationIgnored private var lastToggle = Date.distantPast
     @ObservationIgnored private var leaving: Task<Void, Never>?
     @ObservationIgnored private var watchingBadges: Task<Void, Never>?
@@ -252,22 +252,22 @@ final class Donut {
         }
     }
 
-    func showMenu(for event: NSEvent, in view: NSView) {
+    func showMenu(in view: NSView) {
         guard isOpen, !isShowingMenu, let selection else { return }
         isShowingMenu = true
         escape = nil  // it belongs to the menu for now
         let item: DockItem? = if case .item(let id) = selection { items[id] } else { nil }
         Task { [weak self] in
             let (windows, recents) = await item?.lists() ?? ([], [])
-            let open: @MainActor () -> Void = { self?.openMenu(for: item, windows: windows, recents: recents, event: event, in: view) }
+            let open: @MainActor () -> Void = { self?.openMenu(for: item, windows: windows, recents: recents, in: view) }
             // If the menu opened right here, on the main queue, nothing else on that queue would get its turn until it closes.
             RunLoop.main.perform(inModes: [.common]) { MainActor.assumeIsolated(open) }
         }
     }
 
-    private func openMenu(for item: DockItem?, windows: [AppWindow], recents: [RecentItem], event: NSEvent, in view: NSView) {
+    private func openMenu(for item: DockItem?, windows: [AppWindow], recents: [RecentItem], in view: NSView) {
         defer { isShowingMenu = false }
-        guard isOpen else { return }
+        guard isOpen, let selection, let middle = layout.position(of: selection), let window = view.window, let screen = window.screen else { return }
         let menu = NSMenu()
         if let item, item.isRunning, needsPermission() {
             menu.addItem("Allow Window List…") { [weak self] in
@@ -283,7 +283,13 @@ final class Donut {
             self?.close()
             self?.showSettings()
         }
-        NSMenu.popUpContextMenu(menu, with: event, for: view)
+
+        let size = layout.metrics.icon * (1 + DonutView.magnification)
+        let icon = CGRect(x: screenCorner.x + middle.x - size / 2, y: screenCorner.y + middle.y - size / 2, width: size, height: size)
+        let place = corner.place(menu: menu.sizeWhenOpen, from: icon, in: screen.visibleFrame)
+        // AppKit wants to know where the first item goes, which is below the menu's margin. An empty menu is nothing but margins.
+        let start = CGPoint(x: place.minX, y: place.maxY - NSMenu().size.height / 2)
+        menu.popUp(positioning: nil, at: view.convert(window.convertPoint(fromScreen: start), from: nil), in: view)
         isShowingMenu = false
         if isOpen { listenForEscape() }
         pointerMoved(to: NSEvent.mouseLocation)
@@ -375,12 +381,12 @@ private final class DonutHostingView: NSHostingView<DonutView> {
 
     override func mouseDown(with event: NSEvent) {
         donut.pointerMoved(to: event.screenLocation)
-        if event.modifierFlags.contains(.control) { donut.showMenu(for: event, in: self) } else { donut.pointerPressed() }
+        if event.modifierFlags.contains(.control) { donut.showMenu(in: self) } else { donut.pointerPressed() }
     }
 
     override func rightMouseDown(with event: NSEvent) {
         donut.pointerMoved(to: event.screenLocation)
-        donut.showMenu(for: event, in: self)
+        donut.showMenu(in: self)
     }
 
     override func keyDown(with event: NSEvent) {

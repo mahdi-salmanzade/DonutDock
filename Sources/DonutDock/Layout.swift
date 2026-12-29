@@ -16,6 +16,14 @@ nonisolated enum Corner: String, CaseIterable, Identifiable {
 
     /// Which way the screen lies from here, with y pointing up.
     var inward: CGVector { CGVector(dx: isLeft ? 1 : -1, dy: isBottom ? 1 : -1) }
+
+    /// Where an icon's menu goes: out of the icon and into the screen, so up and to the right if this is the bottom left.
+    /// With too little room that way, it slides along the icon.
+    func place(menu size: CGSize, from icon: CGRect, in screen: CGRect) -> CGRect {
+        let x = isLeft ? icon.maxX : icon.minX - size.width, y = isBottom ? icon.maxY : icon.minY - size.height
+        return CGRect(x: min(max(x, screen.minX), screen.maxX - size.width), y: min(max(y, screen.minY), screen.maxY - size.height),
+                      width: size.width, height: size.height)
+    }
 }
 
 /// Sizes for one display. Everything in the rings is a multiple of the icon size, so the donut can be scaled exactly.
