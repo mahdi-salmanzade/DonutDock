@@ -32,9 +32,29 @@ nonisolated struct DockSpace: Codable, Equatable {
 
     /// Where a window that stopped at the Dock goes now that it can reach the edge of its screen. Nil for any other window.
     /// As in the Accessibility API, y points down here. The screens start below the menu bar.
-    func filled(_ window: CGRect, on screens: [CGRect]) -> CGRect? {
+    ///
+    /// macOS may have been first, for windows it placed itself, as with Fill. Terminals round that down to whole lines and columns
+    /// of text, so one that's just short of one of the `goals` gets the rest.
+    func filled(_ window: CGRect, on screens: [CGRect], goals: [CGRect] = []) -> CGRect? {
+        if let goal = goals.first(where: { Self.isJustShort(window, of: $0) }) {
+            // It's where macOS put it, so only its size changes.
+            return CGRect(x: window.minX, y: window.minY, width: goal.maxX - window.minX, height: goal.maxY - window.minY)
+        }
         guard let screen = Self.screen(of: window, screens), let gap = gap(window, screen, about: size) else { return nil }
         return extend(window, by: gap)
+    }
+
+    /// Where macOS moves a window that it placed itself, once the Dock is gone. If there's room above it, it's meant to have some
+    /// below it too, so that one is none of our business.
+    func goal(of window: CGRect, on screens: [CGRect]) -> CGRect? {
+        guard let screen = Self.screen(of: window, screens), abs(window.minY - screen.minY) <= 1 else { return nil }
+        return filled(window, on: screens)
+    }
+
+    private static func isJustShort(_ window: CGRect, of goal: CGRect) -> Bool {
+        let missing = [goal.maxX - window.maxX, goal.maxY - window.maxY]
+        return abs(window.minX - goal.minX) <= 1 && abs(window.minY - goal.minY) <= 1
+            && missing.allSatisfy { (-1...line).contains($0) } && missing.contains { $0 > 1 }
     }
 
     /// The way back: where a window at the edge of the screen goes to make room for the Dock. The main screen comes first in `screens`.
@@ -141,14 +161,21 @@ final class WindowFitter {
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let mover = WindowMover()
+    @ObservationIgnored private var goals: [pid_t: [CGRect]] = [:]
     @ObservationIgnored private var newWindows: [pid_t: NewWindows] = [:]
     @ObservationIgnored private var following: Task<Void, Never>?
 
     init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
-    /// Notes how much space the Dock takes up, which can't be told anymore once it's hidden.
+    /// Notes how much space the Dock takes up and which windows stop there. Neither can be told anymore once it's hidden.
     func measureDock() {
-        if let space = DockSpace.current { defaults.set(try? JSONEncoder().encode(space), forKey: "dockSpace") }
+        guard let space = DockSpace.current else { return }
+        defaults.set(try? JSONEncoder().encode(space), forKey: "dockSpace")
+        let screens = Self.screens
+        goals = [:]
+        for window in WindowOnScreen.all where window.level == .normal {
+            if let goal = space.goal(of: window.frame, on: screens) { goals[window.app, default: []].append(goal) }
+        }
     }
 
     /// Nil if the user has moved the Dock to another edge since, so windows needn't make room for it here.
@@ -173,7 +200,7 @@ final class WindowFitter {
         newWindows = [:]
         guard WindowAccess.current != .none, let space else { return nil }
         let screens = Self.screens
-        let apps = Self.apps(NSWorkspace.shared.runningApplications) { space.cleared($0, on: screens) != nil }
+        let apps = Self.apps(NSWorkspace.shared.runningApplications) { space.cleared($0.frame, on: screens) != nil }
         return Task { await mover.clear(space, apps: apps, screens: screens) }
     }
 
@@ -198,8 +225,11 @@ final class WindowFitter {
     func fit(_ apps: [NSRunningApplication] = NSWorkspace.shared.runningApplications) {
         guard isOn, let space, DockSpace.current == nil else { return }
         let screens = Self.screens
-        let apps = Self.apps(apps) { space.filled($0, on: screens) != nil }
-        if !apps.isEmpty { Task { await mover.fill(space, apps: apps, screens: screens) } }
+        // They count only once: a window that's a little shorter after that is how the user wants it.
+        var goals: [pid_t: [CGRect]] = [:]
+        for app in apps { goals[app.processIdentifier] = self.goals.removeValue(forKey: app.processIdentifier) }
+        let apps = Self.apps(apps) { space.filled($0.frame, on: screens, goals: goals[$0.app] ?? []) != nil }
+        if !apps.isEmpty { Task { [goals] in await mover.fill(space, goals: goals, apps: apps, screens: screens) } }
     }
 
     /// Apps remember the size of their windows from when the Dock was there, so new ones need the same.
@@ -235,10 +265,10 @@ final class WindowFitter {
 
     /// The ones that have something to do and that we may ask to. Asking an app about its windows takes time, and from macOS 27.3 on
     /// the menu bar shows it.
-    private static func apps(_ apps: [NSRunningApplication], withWindowsThat shouldChange: (CGRect) -> Bool) -> [pid_t] {
+    private static func apps(_ apps: [NSRunningApplication], withWindowsThat shouldChange: (WindowOnScreen) -> Bool) -> [pid_t] {
         let access = WindowAccess.current
         guard access != .none else { return [] }
-        let owners = WindowOnScreen.all.filter { $0.level == .normal && shouldChange($0.frame) }.map(\.app)
+        let owners = WindowOnScreen.all.filter { $0.level == .normal && shouldChange($0) }.map(\.app)
         return apps.filter { $0.activationPolicy == .regular && owners.contains($0.processIdentifier) && access.includes($0) }.map(\.processIdentifier)
     }
 
@@ -261,10 +291,10 @@ actor WindowMover {
         AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 0.5)  // for all apps, so one that hangs can't hold us up
     }
 
-    func fill(_ space: DockSpace, apps: [pid_t], screens: [CGRect]) {
-        for window in apps.flatMap({ windows(of: $0) }) {
+    func fill(_ space: DockSpace, goals: [pid_t: [CGRect]], apps: [pid_t], screens: [CGRect]) {
+        for (app, window) in apps.flatMap({ app in windows(of: app).map { (app, $0) } }) {
             let tries = triesLeft[window, default: 3]
-            guard tries > 0, let frame = window.frame, let new = space.filled(frame, on: screens) else { continue }
+            guard tries > 0, let frame = window.frame, let new = space.filled(frame, on: screens, goals: goals[app] ?? []) else { continue }
             window.move(from: frame, to: new)
             if let result = window.frame, result.size == frame.size {
                 // Until an app notices that the Dock is gone, its windows can't grow, and may even move down instead.

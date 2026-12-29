@@ -43,6 +43,21 @@ func terminalsMakeRoomEvenIfTheyDontQuiteReachTheEdge(gap: CGFloat) {
     #expect(dock.cleared(CGRect(x: 100, y: 200, width: 800, height: 1101), on: [screen]) == nil)
 }
 
+@Test func windowsPlacedByMacOSGetTheLastFewPoints() throws {
+    let goal = try #require(dock.goal(of: CGRect(x: 0, y: 40, width: 2056, height: 1196), on: [screen]))
+    #expect(goal == CGRect(x: 0, y: 40, width: 2056, height: 1289))
+    // Once the Dock is gone, macOS stretches them. A terminal rounds that down to whole lines and columns.
+    let terminal = CGRect(x: 0, y: 40, width: 2048, height: 1282)
+    #expect(dock.filled(terminal, on: [screen], goals: [goal]) == goal)
+    #expect(dock.filled(terminal.offsetBy(dx: 0, dy: -1), on: [screen], goals: [goal]) == CGRect(x: 0, y: 39, width: 2056, height: 1290), "it stays there")
+    #expect(dock.filled(terminal, on: [screen]) == nil, "it might be like that on purpose")
+    #expect(dock.filled(goal, on: [screen], goals: [goal]) == nil, "nothing left to do")
+    #expect(dock.filled(CGRect(x: 0, y: 40, width: 1028, height: 1282), on: [screen], goals: [goal]) == nil, "that's another window")
+    #expect(dock.filled(CGRect(x: 9, y: 40, width: 2040, height: 1282), on: [screen], goals: [goal]) == nil, "somebody moved it")
+    // With margins around the windows, the one at the bottom is on purpose too.
+    #expect(dock.goal(of: CGRect(x: 8, y: 48, width: 2040, height: 1180), on: [screen]) == nil)
+}
+
 @Test func onlyTheDocksOwnScreenMakesRoom() {
     let left = CGRect(x: -1920, y: 0, width: 1920, height: 1080), screens = [screen, left]
     let here = CGRect(x: 0, y: 40, width: 800, height: 1289), there = CGRect(x: -1920, y: 25, width: 800, height: 1055)
