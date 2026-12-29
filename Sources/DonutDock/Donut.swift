@@ -245,6 +245,10 @@ final class Donut {
         guard isOpen else { return }
         switch target {
         case .arrow: toggleFull()
+        case .settings:
+            close()
+            panel.ignoresMouseEvents = false  // as when an item is picked
+            showSettings()
         case .item(let id):
             if let item = items[id] { launch(item) }
             picked = id
@@ -276,12 +280,11 @@ final class Donut {
             }
             menu.addItem(.separator())
         }
-        item?.addActions(to: menu, windows: windows, recents: recents) { [weak self] in self?.close() }
-        if !menu.items.isEmpty { menu.addItem(.separator()) }
-        if let item { badges.addAction(to: menu, for: item.id) }
-        menu.addItem("DonutDock Settings…") { [weak self] in
-            self?.close()
-            self?.showSettings()
+        if let item {
+            item.addActions(to: menu, windows: windows, recents: recents) { [weak self] in self?.close() }
+            badges.addAction(to: menu, for: item.id)
+        } else {
+            menu.addItem("DonutDock Settings…") { [weak self] in self?.choose(.settings) }
         }
 
         let size = layout.metrics.icon * (1 + DonutView.magnification)

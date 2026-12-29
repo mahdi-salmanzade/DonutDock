@@ -16,6 +16,7 @@ struct DonutView: View {
                 items(of: donut.quarter, on: canvas)
                 items(of: donut.full, on: canvas)
                 arrow(on: canvas)
+                gear(on: canvas)
                 label(on: canvas)
             }
         }
@@ -24,6 +25,8 @@ struct DonutView: View {
 
     /// Closed, and drawn small so it can grow from there. Without animations it only fades, so it always has its full size.
     private var isTucked: Bool { donut.isAnimated && !donut.isOpen }
+    /// Tucked in as a quarter ring, so everything comes out of the corner. The full donut only shrinks where it is.
+    private var isInCorner: Bool { isTucked && !donut.isFull }
 
     // MARK: Glass
 
@@ -39,6 +42,8 @@ struct DonutView: View {
                         .moves(with: donut, opening: .grow.delay(Double(ring) * 0.04))
                 }
                 Color.clear.glass(in: Ring(center: center, radius: layout.hub / 2 * size, band: layout.hub * size))
+                    .moves(with: donut, opening: .grow)
+                Color.clear.glass(in: Ring(center: canvas.place(isInCorner ? .zero : layout.gear), radius: layout.metrics.gear / 4 * size, band: layout.metrics.gear / 2 * size))
                     .moves(with: donut, opening: .grow)
             }
         }
@@ -141,7 +146,7 @@ struct DonutView: View {
             .accessibilityHidden(true)
     }
 
-    // MARK: Arrow and name
+    // MARK: Arrow, gear and name
 
     private func arrow(on canvas: Canvas) -> some View {
         let isSelected = donut.selection == .arrow
@@ -154,7 +159,6 @@ struct DonutView: View {
         // It turns with the donut, and ends up pointing back at the corner.
         let halfTurn = donut.isFull ? 180 * donut.corner.inward.dx * donut.corner.inward.dy : 0
         let nudge: CGFloat = isSelected && donut.isAnimated ? 4 : 0
-        let isInCorner = isTucked && !donut.isFull
         return Image(systemName: "arrow.up.right")
             .font(.system(size: donut.quarter.metrics.icon * 0.42, weight: .semibold))
             .foregroundStyle(.primary)
@@ -171,22 +175,49 @@ struct DonutView: View {
             .moves(with: donut, opening: .grow)
     }
 
+    private func gear(on canvas: Canvas) -> some View {
+        let isSelected = donut.selection == .settings
+        return Image(systemName: "gearshape.fill")
+            .font(.system(size: donut.quarter.metrics.gear * 0.5, weight: .medium))
+            .foregroundStyle(.primary)
+            .scaleEffect(donut.layout.metrics.gear / donut.quarter.metrics.gear * (isSelected ? (donut.isPressed ? 1.05 : 1.2) : 1))
+            .rotationEffect(.degrees(isSelected && donut.isAnimated ? 45 : 0))
+            .scaleEffect(isInCorner ? 0.25 : 1)
+            .opacity(isTucked && donut.isFull ? 0 : 1)
+            .accessibilityElement()
+            .accessibilityLabel(Self.settings)
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { donut.choose(.settings) }
+            .position(canvas.place(isInCorner ? .zero : donut.layout.gear))
+            .moves(with: donut, opening: .grow)
+    }
+
+    private static let settings = "DonutDock Settings"
+
+    private func name(of target: DonutLayout.Target) -> String? {
+        switch target {
+        case .arrow: nil
+        case .settings: Self.settings
+        case .item(let id): donut.items[id]?.name
+        }
+    }
+
     /// The name of the selected item, above it like in the Dock. In the top corners there's more room below. It makes way for the menu.
     @ViewBuilder private func label(on canvas: Canvas) -> some View {
         let layout = donut.layout
-        if case .item(let id) = donut.selection, let slot = layout.slots.first(where: { $0.id == id }), let item = donut.items[id] {
-            let icon = canvas.place(layout.position(of: slot))
-            let distance = layout.metrics.icon * 0.65 + 20
+        if let target = donut.selection, let name = name(of: target), let place = layout.position(of: target) {
+            let icon = canvas.place(place)
+            let distance = (target == .settings ? layout.metrics.gear * 0.6 : layout.metrics.icon * 0.65) + 20
             let point = CGPoint(x: icon.x, y: donut.corner.isBottom ? icon.y - distance : icon.y + distance)
             KeptInside(point: point) {
-                Text(item.name)
+                Text(name)
                     .font(.system(size: 13, weight: .medium))
                     .lineLimit(1)
                     .fixedSize()
                     .padding(.horizontal, 11)
                     .padding(.vertical, 5)
                     .glass(in: .capsule)
-                    .animation(nil, value: id)  // it slides from item to item, but has to fit the new name from the start
+                    .animation(nil, value: name)  // it slides from item to item, but has to fit the new name from the start
             }
             .opacity(isTucked || donut.isShowingMenu ? 0 : 1)
             .animation(.shrink, value: donut.isOpen)

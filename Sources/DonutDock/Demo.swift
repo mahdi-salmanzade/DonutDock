@@ -110,6 +110,9 @@ final class Demo {
             hover(16)
             await pause(0.5)
             await capture("\(look.rawValue)-full-hover-inner")
+            donut.pointerMoved(to: onScreen(donut.layout.gear))
+            await pause(0.5)
+            await capture("\(look.rawValue)-full-hover-gear")
             donut.close()
             await pause(0.4)
         }

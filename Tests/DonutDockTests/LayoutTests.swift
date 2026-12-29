@@ -84,6 +84,25 @@ func pointingAtAnIconFindsIt(corner: Corner) {
     }
 }
 
+@Test(arguments: Corner.allCases, [big, small])
+func theGearHasRoomOfItsOwn(corner: Corner, metrics: Metrics) {
+    let quarter = DonutLayout.quarter([ids(0..<4), ids(4..<10)], corner: corner, metrics: metrics), radius = metrics.gear / 2
+    let fromCorner = hypot(quarter.gear.x, quarter.gear.y)
+    #expect(fromCorner - radius > quarter.hub + 10 && fromCorner + radius < quarter.radii[0] - metrics.band / 2 - 10)
+    #expect(quarter.target(at: quarter.gear) == .settings && quarter.target(at: quarter.arrow) == .arrow)
+    #expect(quarter.target(at: CGPoint(x: 0, y: quarter.gear.y)) == .settings, "at the edge of the screen too")
+    // From next to nothing in the Dock to so much that everything has to shrink.
+    for count in [3, 14, 30, 90] {
+        let full = DonutLayout.full(ids(0..<count).chunks(of: metrics.perRing), corner: corner, metrics: metrics, space: screen, inset: CGSize(width: 0, height: corner.isBottom ? 0 : 37))
+        let radius = full.metrics.gear / 2
+        #expect(hypot(full.gear.x - full.center.x, full.gear.y - full.center.y) - radius > full.outerRadius + 5, "\(count) items")
+        #expect(abs(full.gear.x) - radius >= 15 && abs(full.gear.y) - radius >= (corner.isBottom ? 15 : 37 + 15))
+        #expect(abs(full.gear.y) + radius <= screen.height - 15)
+        #expect(full.target(at: full.gear) == .settings && full.target(at: full.arrow) == .arrow)
+        #expect(full.target(at: quarter.arrow) != .settings, "a double click on the arrow")
+    }
+}
+
 @Test func theVeryCornerOfTheScreenIsTheArrow() {
     let layout = DonutLayout.quarter([ids(0..<4)], corner: .bottomLeft, metrics: big)
     #expect(layout.target(at: .zero) == .arrow)
@@ -104,7 +123,7 @@ func pointingAtAnIconFindsIt(corner: Corner) {
             if let next = layout.next(from: target, toward: direction), seen.insert(next).inserted { queue.append(next) }
         }
     }
-    #expect(seen.count == 24)
+    #expect(seen.count == 25)
 }
 
 @Test func iconsSwellNearThePointer() throws {

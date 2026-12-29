@@ -27,6 +27,7 @@ final class Badges {
     /// Adds a way to hide the badge of the app with this ID, or to have it back.
     func addAction(to menu: NSMenu, for id: String) {
         guard current[id] != nil || hidden.contains(id) else { return }
+        if !menu.items.isEmpty { menu.addItem(.separator()) }
         menu.addItem(hidden.contains(id) ? "Show Badge" : "Hide Badge") { [self] in
             hidden.formSymmetricDifference([id])
             defaults.set(hidden.sorted(), forKey: Self.key)
