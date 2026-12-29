@@ -139,6 +139,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             changed($0)
             MainActor.assumeIsolated { self?.settleDock() }
         }
+        UserDefaults.dock.addObserver(self, forKeyPath: "autohide", context: nil)  // Option-Command-D, or System Settings
         UserDefaults.windowManager.addObserver(self, forKeyPath: UserDefaults.stageManager, context: nil)
         // macOS sends this when the list of apps under Accessibility changes, slightly before the change takes effect.
         DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.apple.accessibility.api"), object: nil, queue: .main) { [weak self] _ in
@@ -149,7 +150,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Stage Manager was turned on or off.
+    /// The user has shown or hidden the Dock, or turned Stage Manager on or off.
     nonisolated override func observeValue(forKeyPath _: String?, of _: Any?, change _: [NSKeyValueChangeKey: Any]?, context _: UnsafeMutableRawPointer?) {
         Task { @MainActor in settleDock() }
     }

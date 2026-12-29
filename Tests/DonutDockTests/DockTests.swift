@@ -241,6 +241,8 @@ func minimizedWindowsGoTowardsTheDonut(corner: Corner, edge: String, tileSize: I
     for _ in 0..<3 { await fake.settings.check(near: .bottomLeft) }
     #expect(fake.place != nil && fake.restarts == 1)
     fake.dock.set(false, forKey: "autohide")  // Option-Command-D
+    fake.settings.settle(near: .bottomLeft)
+    #expect(fake.place == nil && fake.restarts == 2, "without waiting for the next check")
     for _ in 0..<3 { await fake.settings.check(near: .bottomLeft) }
     #expect(fake.place == nil && fake.restarts == 2)
     fake.dock.set(true, forKey: "autohide")

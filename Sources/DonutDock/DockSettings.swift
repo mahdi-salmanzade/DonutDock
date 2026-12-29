@@ -32,7 +32,7 @@ final class DockSettings {
         saveOriginals(of: wanted)  // they stay on record until they're back in place, in case we're interrupted
         var changes: [String: NSObject?] = originals { wanted[$0] == nil }
         for (key, ours) in wanted where value(key) != ours { changes.updateValue(ours, forKey: key) }
-        if change(changes) { running.restart() }
+        if change(changes) { restart() }
         saved = saved.filter { wanted[$0.key] != nil }
     }
 
@@ -45,6 +45,7 @@ final class DockSettings {
     /// there. Its settings keep saying where the user has it, and that's where it is again when it's restarted.
     func settle(near corner: Corner) {
         self.corner = corner
+        if place(near: corner) == nil { bringBack() }  // right away, because the user may be looking at it
         let isBusy = checksLeft > 0
         checksLeft = 10
         guard !isBusy else { return }
@@ -59,25 +60,35 @@ final class DockSettings {
 
     /// Takes the next step, if there is one.
     func check(near corner: Corner) async {
-        guard let process = running.process else { return }
-        let isHidden = value("autohide") as? Bool == true, place = DockPlace(near: corner)
-        let canMove = isHidden && running.canMove(to: place)
-        if !canMove, moved?.process == process {
-            moved = nil
-            running.restart()  // back to where the user has it
-        } else if isHidden, running.takesSpace {
-            await running.hide()
-        } else if canMove {
-            saveOriginals(of: place.settings)
-            if moved?.process != process || moved?.place != place {
-                moved = (process, place)
-                await running.move(to: place)
-                // The Dock writes that in its settings, but only after a moment.
-                for _ in 0..<40 where value("orientation") != place.settings["orientation"] { try? await Task.sleep(for: .milliseconds(50)) }
-            }
-            change(originals { place.settings[$0] != nil })
+        guard isHidden, let process = running.process else { return }
+        if running.takesSpace { return await running.hide() }
+        guard let place = place(near: corner) else { return bringBack() }
+        saveOriginals(of: place.settings)
+        if moved?.process != process || moved?.place != place {
+            moved = (process, place)
+            await running.move(to: place)
+            // The Dock writes that in its settings, but only after a moment.
+            for _ in 0..<40 where value("orientation") != place.settings["orientation"] { try? await Task.sleep(for: .milliseconds(50)) }
         }
+        change(originals { place.settings[$0] != nil })
     }
+
+    /// Where a hidden Dock should wait. Nil if it has to be where the user has it.
+    private func place(near corner: Corner) -> DockPlace? {
+        let place = DockPlace(near: corner)
+        return isHidden && running.canMove(to: place) ? place : nil
+    }
+
+    private func bringBack() {
+        if let moved, moved.process == running.process { restart() }
+    }
+
+    private func restart() {
+        moved = nil
+        running.restart()
+    }
+
+    private var isHidden: Bool { value("autohide") as? Bool == true }
 
     /// Whether the user had the Dock hide itself anyway, so windows never had to make room for it.
     var hidesItself: Bool { original("autohide") as? Bool ?? false }

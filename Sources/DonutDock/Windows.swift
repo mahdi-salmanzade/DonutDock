@@ -179,6 +179,7 @@ final class WindowFitter {
         for window in WindowOnScreen.all where window.level == .normal {
             if let goal = space.goal(of: window.frame, on: screens) { goals[window.app, default: []].append(goal) }
         }
+        Task { await mover.startOver() }
     }
 
     /// Nil if the user has moved the Dock to another edge since, so windows needn't make room for it here.
@@ -226,7 +227,9 @@ final class WindowFitter {
 
     /// Stretches the windows of `apps` that stop where the Dock was. As long as the Dock is still there, macOS won't let them.
     func fit(_ apps: [NSRunningApplication] = NSWorkspace.shared.runningApplications) {
-        guard isOn, let space, DockSpace.current == nil else { return }
+        guard isOn, let space else { return }
+        // The user has it back, or it was restarted. macOS makes room for it then, even in windows we've stretched before.
+        guard DockSpace.current == nil else { return measureDock() }
         let screens = Self.screens
         // They count only once: a window that's a little shorter after that is how the user wants it.
         var goals: [pid_t: [CGRect]] = [:]
@@ -290,6 +293,9 @@ actor WindowMover {
     /// that's how they want it.
     private var triesLeft: [AXUIElement: Int] = [:]
 
+    /// Call this when the Dock is there, so windows have to be stretched again once it's gone.
+    func startOver() { triesLeft = [:] }
+
     init() {
         AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 0.5)  // for all apps, so one that hangs can't hold us up
     }
@@ -321,7 +327,7 @@ actor WindowMover {
                 window.move(from: result, to: new)
             }
         }
-        triesLeft = [:]
+        startOver()
     }
 
     /// The ordinary windows in the current space. Not dialogs and palettes, and not what's minimized or in full screen.
