@@ -81,7 +81,8 @@ func ringsNestAsTheDockGrows(pinned: Int, others: Int, size: Int, rings: [Int]) 
     #expect(event.numberOfItems == 0)
 }
 
-@MainActor @Test func onlyAFullTrashCanBeEmptied() throws {
+@MainActor @Test func onlyAFullTrashCanBeEmptied() {
+    _ = NSApplication.shared  // without an app, every item is dimmed
     let menu = NSMenu()
     DockItem.trash.addActions(to: menu) {}
     menu.update()
