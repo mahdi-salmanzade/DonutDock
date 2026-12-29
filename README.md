@@ -61,7 +61,7 @@ macOS warns that an app you allow this could see and do far more than that, and 
 - Minimized windows are in the list you get when you right-click an app, marked with a ◆.
 - When you minimize a window, macOS sends it to the Dock. That's why the hidden Dock moves to your corner's side of the screen. It can't get right into a corner, so windows end up just above a bottom one, but well below a top one. System Settings may show the Dock's new position and size, too. Both go back when you quit, or when you show the Dock with ⌥⌘D.
 - The Dock doesn't move if Stage Manager's row of windows or the app switcher would have to move with it. That's the case if Stage Manager is on and your corner is on the left, or if you have another display further out on that side than your main one.
-- macOS doesn't let apps open the Trash the way they open other folders. If you've allowed DonutDock to use every app, it asks the Dock. Otherwise it asks the Finder, and macOS has you confirm that once.
+- macOS doesn't let apps open the Trash the way they open other folders. If you've allowed DonutDock to use every app, it asks the Dock. Otherwise it asks the Finder. Only the Finder can empty it, and it asks whether you're sure, unless you've turned that off in its settings. The first time DonutDock asks the Finder for something, macOS has you confirm it.
 - Recent files and projects come from the app's own **File → Open Recent** menu. So they only show while the app is open, and only if it has that menu.
 - **Show All Windows** is a view of macOS's own, so the Dock shows up in it until you've picked a window.
 - You can't drop files on an app.

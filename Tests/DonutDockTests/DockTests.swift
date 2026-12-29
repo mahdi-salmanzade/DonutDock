@@ -73,6 +73,23 @@ func ringsNestAsTheDockGrows(pinned: Int, others: Int, size: Int, rings: [Int]) 
     #expect(DockContents.arcs(ranked: (0..<5).map { app("\($0)") }, capacities: [4, 6, 8]).map(\.count) == [4, 2])
 }
 
+/// Without the first of these, the Finder would delete everything straight away.
+@Test func emptyingTheTrashAsksFirst() {
+    #expect(Trash.Request.empty.options.contains(.alwaysInteract))
+    let event = Trash.Request.empty.event(to: .currentProcess())
+    #expect(event.eventClass == NSHFSTypeCodeFromFileType("'fndr'") && event.eventID == NSHFSTypeCodeFromFileType("'empt'"))
+    #expect(event.numberOfItems == 0)
+}
+
+@MainActor @Test func onlyAFullTrashCanBeEmptied() throws {
+    let menu = NSMenu()
+    DockItem.trash.addActions(to: menu) {}
+    menu.update()
+    #expect(menu.items.map(\.title) == ["Open", "Empty Trash"])
+    #expect(menu.items.map(\.isEnabled) == [true, Trash.isFull])
+    #expect(DockItem.trash.icon.name() == (Trash.isFull ? NSImage.trashFullName : NSImage.trashEmptyName))
+}
+
 @Test func readsBadges() {
     #expect(Badges.text(in: ["label": "3"]) == "3")
     #expect(Badges.text(in: ["label": "99+"]) == "99+")

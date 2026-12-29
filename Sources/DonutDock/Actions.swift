@@ -7,17 +7,12 @@ private nonisolated let log = Logger(subsystem: "app.donutdock.DonutDock", categ
 extension DockItem {
     var icon: NSImage {
         let image: NSImage = switch kind {
-        case .trash: NSImage(named: Self.trashIsFull ? NSImage.trashFullName : NSImage.trashEmptyName) ?? NSImage()
+        case .trash: NSImage(named: Trash.isFull ? NSImage.trashFullName : NSImage.trashEmptyName) ?? NSImage()
         case .file where !url.isFileURL: NSWorkspace.shared.icon(for: .internetLocation)
         case .app, .file, .donutDock: NSWorkspace.shared.icon(forFile: url.path)
         }
         image.size = NSSize(width: 128, height: 128)  // or it's drawn from the 32-point version
         return image
-    }
-
-    /// macOS only lets apps with Full Disk Access look in the Trash. For everyone else it's always drawn empty.
-    private static var trashIsFull: Bool {
-        (try? FileManager.default.contentsOfDirectory(atPath: URL.trashDirectory.path))?.contains { $0 != ".DS_Store" } ?? false
     }
 
     private var running: NSRunningApplication? {
@@ -56,6 +51,10 @@ extension DockItem {
         if running == nil { menu.addItem("Open") { done(); open() } }
         if url.isFileURL, kind != .trash {
             menu.addItem("Show in Finder") { done(); NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        }
+        if kind == .trash {
+            let empty = menu.addItem("Empty Trash") { done(); Trash.empty() }
+            if !Trash.isFull { empty.action = nil }  // it's still there, but dimmed, as in the Dock
         }
         guard let running else { return }
         menu.addItem(.separator())
