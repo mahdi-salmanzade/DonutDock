@@ -11,7 +11,7 @@ Swaps the Dock for a donut in the corner of your screen.
 - Pick another corner, or give it a keyboard shortcut
 - Badges, such as the number of unread messages, show on the icons
 - Right-click an app to pick one of its windows or recent files, see all its windows side by side, hide it or quit it
-- Windows get the space the Dock used to take
+- Windows get the space the Dock used to take, and fly to your corner when you minimize them
 - Liquid Glass on macOS 26 and later, frosted glass before that
 - Updates itself from GitHub Releases when you click **Update and Restart**
 
@@ -58,6 +58,9 @@ macOS warns that an app you allow this could see and do far more than that, and 
 - Badges come from the apps that are open. Some apps, such as Messages, leave theirs to Notification Center, and those may be missing. One that you've turned off in System Settings may show up anyway. To get rid of it, right-click the app and choose **Hide Badge**.
 - When the Dock is back, it only shows an app's badge again once the app changes it. That's how macOS starts the Dock.
 - Minimized windows are in the list you get when you right-click an app, marked with a ◆.
+- When you minimize a window, macOS sends it to the Dock. That's why the hidden Dock moves to your corner's side of the screen. It can't get right into a corner, so windows end up just above a bottom one, but well below a top one. System Settings shows the Dock's new position and size, too. Both go back when you quit.
+- The Dock doesn't move if Stage Manager's row of windows or the app switcher would have to move with it. That's the case if Stage Manager is on and your corner is on the left, or if you have another display further out on that side than your main one.
+- macOS doesn't let apps open the Trash the way they open other folders. If you've allowed DonutDock to use every app, it asks the Dock. Otherwise it asks the Finder, and macOS has you confirm that once.
 - Recent files and projects come from the app's own **File → Open Recent** menu. So they only show while the app is open, and only if it has that menu.
 - **Show All Windows** is a view of macOS's own, so the Dock shows up in it until you've picked a window.
 - You can't drop files on an app.

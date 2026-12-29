@@ -104,11 +104,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if preferences.hidesDock { windows.measureDock() }
         if !fillsScreen { windows.turnOff() }
         dock.apply(wanted)
-        if preferences.hidesDock { dock.freeSpace() }
+        settleDock()
         if fillsScreen { windows.turnOn() }
         trigger.corner = preferences.corner
         hotKey = nil  // or macOS would say the shortcut is taken
         hotKey = preferences.shortcut.flatMap { HotKey($0) { [weak self] in self?.shortcutPressed() } }
+    }
+
+    private func settleDock() {
+        if preferences.isSetUp, preferences.hidesDock { dock.settle(near: preferences.corner) }
     }
 
     private func watchApps() {
@@ -131,7 +135,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         center.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main, using: changed)
-        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main, using: changed)
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] in
+            changed($0)
+            MainActor.assumeIsolated { self?.settleDock() }
+        }
+        UserDefaults.windowManager.addObserver(self, forKeyPath: UserDefaults.stageManager, context: nil)
         // macOS sends this when the list of apps under Accessibility changes, slightly before the change takes effect.
         DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.apple.accessibility.api"), object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
@@ -139,6 +147,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.windows.checkPermission()
             }
         }
+    }
+
+    /// Stage Manager was turned on or off.
+    nonisolated override func observeValue(forKeyPath _: String?, of _: Any?, change _: [NSKeyValueChangeKey: Any]?, context _: UnsafeMutableRawPointer?) {
+        Task { @MainActor in settleDock() }
     }
 
     // MARK: The donut

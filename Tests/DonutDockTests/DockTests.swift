@@ -108,15 +108,36 @@ extension UserDefaults {
 }
 
 /// A pretend Dock, so the tests never touch the real one.
-@MainActor private final class FakeDock {
+@MainActor private final class FakeDock: RunningDock {
     let dock = UserDefaults.temporary(), own = UserDefaults.temporary()
-    private(set) var restarts = 0
-    private(set) lazy var settings = DockSettings(dock: dock, own: own) { [unowned self] in restarts += 1 }
+    private(set) lazy var settings = DockSettings(dock: dock, own: own, running: self)
 
     init(_ values: [String: Any]) { values.forEach { dock.set($1, forKey: $0) } }
     /// As if the app had been closed and opened again.
-    func relaunch() -> DockSettings { DockSettings(dock: dock, own: own) { [unowned self] in restarts += 1 } }
+    func relaunch() -> DockSettings { DockSettings(dock: dock, own: own, running: self) }
     var delay: Double? { dock.object(forKey: "autohide-delay") as? Double }
+    var edge: String? { dock.string(forKey: "orientation") }
+    var tileSize: Int? { dock.object(forKey: "tilesize") as? Int }
+
+    // The one that's running
+    private(set) var restarts = 0
+    private(set) var moves: [DockPlace] = []
+    /// Nil if it's where its settings say.
+    private(set) var place: DockPlace?
+    private(set) var takesSpace = true
+    var canMove = true
+    var process: pid_t? { pid_t(100 + restarts) }
+
+    func restart() { (restarts, place, takesSpace) = (restarts + 1, nil, true) }
+    func hide() async { takesSpace = false }
+    func canMove(to place: DockPlace) -> Bool { canMove }
+    func move(to place: DockPlace) async {
+        #expect(!takesSpace, "it would take up space at the side")
+        moves.append(place)
+        self.place = place
+        writeDownPlace()
+    }
+    func writeDownPlace() { place?.settings.forEach { dock.set($1, forKey: $0) } }
 }
 
 @MainActor @Test func hidesTheDockAndPutsItBack() {
@@ -178,8 +199,85 @@ extension UserDefaults {
 }
 
 @MainActor @Test func findsTheDockThatIsRunning() {
-    #expect(DockSettings.runningDocks.count == 1)
-    #expect(DockSettings.runningDocks.first == NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == "com.apple.dock" }?.processIdentifier)
+    #expect(SystemDock.processes.count == 1)
+    #expect(SystemDock().process == NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == "com.apple.dock" }?.processIdentifier)
+}
+
+// MARK: Where the hidden Dock waits
+
+@Test(arguments: [(Corner.bottomLeft, "left", 128), (.bottomRight, "right", 128), (.topLeft, "left", 16), (.topRight, "right", 16)])
+func minimizedWindowsGoTowardsTheDonut(corner: Corner, edge: String, tileSize: Int) {
+    let settings = DockPlace(near: corner).settings
+    #expect(settings["orientation"] as? String == edge)
+    #expect(settings["tilesize"] as? Int == tileSize)
+}
+
+@MainActor @Test func aHiddenDockWaitsOnTheDonutsSide() async {
+    let fake = FakeDock(["autohide": false, "tilesize": 73])
+    await fake.settings.check(near: .bottomRight)
+    #expect(fake.moves.isEmpty && fake.takesSpace, "it isn't hidden")
+
+    fake.settings.apply(DockSettings.hidden)
+    await fake.settings.check(near: .bottomRight)
+    #expect(fake.moves.isEmpty && !fake.takesSpace, "it has to give up its space first")
+    await fake.settings.check(near: .bottomRight)
+    #expect(fake.place == DockPlace(near: .bottomRight))
+    #expect(fake.edge == nil && fake.tileSize == 73, "its settings still say where the user has it")
+
+    await fake.settings.check(near: .topLeft)
+    await fake.settings.check(near: .topLeft)
+    #expect(fake.moves == [DockPlace(near: .bottomRight), DockPlace(near: .topLeft)], "once for each corner")
+    #expect(fake.edge == nil && fake.tileSize == 73)
+
+    fake.writeDownPlace()  // in case it ever does that again by itself
+    fake.settings.apply([:])
+    #expect(fake.edge == nil && fake.tileSize == 73 && fake.place == nil)
+    #expect(fake.restarts == 2, "once to hide it and once to have it back")
+}
+
+@MainActor @Test func theDockGoesBackWhenTheUserShowsIt() async {
+    let fake = FakeDock(["autohide": false])
+    fake.settings.apply(DockSettings.hidden)
+    for _ in 0..<3 { await fake.settings.check(near: .bottomLeft) }
+    #expect(fake.place != nil && fake.restarts == 1)
+    fake.dock.set(false, forKey: "autohide")  // Option-Command-D
+    for _ in 0..<3 { await fake.settings.check(near: .bottomLeft) }
+    #expect(fake.place == nil && fake.restarts == 2)
+    fake.dock.set(true, forKey: "autohide")
+    for _ in 0..<3 { await fake.settings.check(near: .bottomLeft) }
+    #expect(fake.place != nil && fake.restarts == 2)
+}
+
+@MainActor @Test func theDockStaysPutIfItWouldBeInTheWay() async {
+    let fake = FakeDock(["autohide": false])
+    fake.settings.apply(DockSettings.hidden)
+    for _ in 0..<3 { await fake.settings.check(near: .bottomLeft) }
+    fake.canMove = false  // Stage Manager was turned on
+    for _ in 0..<3 { await fake.settings.check(near: .bottomLeft) }
+    #expect(fake.place == nil && fake.restarts == 2 && !fake.takesSpace)
+    fake.canMove = true
+    for _ in 0..<3 { await fake.settings.check(near: .bottomLeft) }
+    #expect(fake.place != nil && fake.restarts == 2)
+}
+
+@MainActor @Test func aCrashDoesNotMoveTheUsersDock() async {
+    let fake = FakeDock(["autohide": false, "orientation": "right", "tilesize": 48])
+    fake.settings.apply(DockSettings.hidden)
+    for _ in 0..<2 { await fake.settings.check(near: .bottomLeft) }
+    fake.writeDownPlace()  // as if the crash came before it was put back
+    #expect(fake.edge == "left")
+    fake.relaunch().apply(DockSettings.hidden)
+    #expect(fake.edge == "right" && fake.tileSize == 48 && fake.restarts == 2)
+}
+
+@MainActor @Test func aDockThatIsThereAnywayIsLeftInPeace() async {
+    let fake = FakeDock(["autohide": false, "orientation": "left", "tilesize": 128])
+    fake.settings.apply(DockSettings.hidden)
+    for _ in 0..<3 { await fake.settings.check(near: .bottomLeft) }
+    fake.settings.apply(DockSettings.hidden)
+    #expect(fake.restarts == 1)
+    fake.settings.apply([:])
+    #expect(fake.edge == "left" && fake.tileSize == 128)
 }
 
 // MARK: Most used

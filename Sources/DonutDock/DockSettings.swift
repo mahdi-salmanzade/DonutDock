@@ -7,13 +7,18 @@ import AppKit
 final class DockSettings {
     private let dock: UserDefaults
     private let own: UserDefaults
-    private let restartDock: @MainActor () -> Void
+    private let running: any RunningDock
     private static let savedKey = "savedDockSettings"
 
-    init(dock: UserDefaults = .dock, own: UserDefaults = .standard, restartDock: @escaping @MainActor () -> Void = DockSettings.restartDock) {
+    private var corner = Corner.bottomLeft
+    private var checksLeft = 0
+    /// Where the running Dock was sent. Only once each time it starts, so it can still be moved in System Settings.
+    private var moved: (process: pid_t, place: DockPlace)?
+
+    init(dock: UserDefaults = .dock, own: UserDefaults = .standard, running: any RunningDock = SystemDock()) {
         self.dock = dock
         self.own = own
-        self.restartDock = restartDock
+        self.running = running
     }
 
     /// Hides the Dock, and makes it wait so long before sliding out that it never does.
@@ -24,43 +29,54 @@ final class DockSettings {
 
     /// Makes `wanted` the only settings that differ from the user's own. Restarts the Dock if that changes anything.
     func apply(_ wanted: [String: NSObject]) {
-        var saved = saved
-        var changes: [String: NSObject?] = [:]  // nil removes the setting
-        for (key, ours) in wanted {
-            if saved[key] == nil || value(key) != saved[key]?["ours"] { saved[key] = ["original": value(key)].compactMapValues(\.self) }
-            saved[key]?["ours"] = ours
-            if value(key) != ours { changes.updateValue(ours, forKey: key) }
-        }
-        for (key, entry) in saved where wanted[key] == nil && value(key) == entry["ours"] {
-            changes.updateValue(entry["original"], forKey: key)
-        }
-        // Originals stay on record until they're back in place, in case we're interrupted.
-        own.set(saved, forKey: Self.savedKey)
-        own.synchronize()
-        if !changes.isEmpty {
-            for (key, value) in changes { dock.set(value, forKey: key) }
-            dock.synchronize()
-            restartDock()
-        }
-        own.set(saved.filter { wanted[$0.key] != nil }, forKey: Self.savedKey)
+        saveOriginals(of: wanted)  // they stay on record until they're back in place, in case we're interrupted
+        var changes: [String: NSObject?] = originals { wanted[$0] == nil }
+        for (key, ours) in wanted where value(key) != ours { changes.updateValue(ours, forKey: key) }
+        if change(changes) { running.restart() }
+        saved = saved.filter { wanted[$0.key] != nil }
     }
 
-    /// Has a hidden Dock give up its space. One that starts out hidden only does that once something wakes it, such as a minimized
+    /// Sees to a Dock that's hidden. Call this when it may have been restarted, or when the user may have shown or hidden it.
+    ///
+    /// First it has to give up its space. One that starts out hidden only does that once something wakes it, such as a minimized
     /// window that's redrawn, and until then windows keep clear of it. Telling it to hide wakes it too, even though it already does.
-    func freeSpace() {
+    ///
+    /// Then it goes to the donut's side of the screen, so that's where windows go when they're minimized. It never takes up any space
+    /// there. Its settings keep saying where the user has it, and that's where it is again when it's restarted.
+    func settle(near corner: Corner) {
+        self.corner = corner
+        let isBusy = checksLeft > 0
+        checksLeft = 10
+        guard !isBusy else { return }
         Task {
-            for _ in 0..<10 {
-                try? await Task.sleep(for: .seconds(1))  // it has only just been restarted
-                if DockSpace.current != nil, value("autohide") as? Bool == true { await Self.tellDockToHide() }
+            while checksLeft > 0 {
+                try? await Task.sleep(for: .seconds(1))  // it may have only just been restarted
+                await check(near: self.corner)
+                checksLeft -= 1
             }
         }
     }
 
-    /// There's no public way to do this without asking the user for another permission. It waits for the Dock to answer, so it
-    /// stays off the main thread.
-    @concurrent private static func tellDockToHide() async {
-        guard let hide = dlsym(dlopen(nil, RTLD_LAZY), "CoreDockSetAutoHideEnabled") else { return }
-        unsafeBitCast(hide, to: (@convention(c) (Bool) -> Void).self)(true)
+    /// Takes the next step, if there is one.
+    func check(near corner: Corner) async {
+        guard let process = running.process else { return }
+        let isHidden = value("autohide") as? Bool == true, place = DockPlace(near: corner)
+        let canMove = isHidden && running.canMove(to: place)
+        if !canMove, moved?.process == process {
+            moved = nil
+            running.restart()  // back to where the user has it
+        } else if isHidden, running.takesSpace {
+            await running.hide()
+        } else if canMove {
+            saveOriginals(of: place.settings)
+            if moved?.process != process || moved?.place != place {
+                moved = (process, place)
+                await running.move(to: place)
+                // The Dock writes that in its settings, but only after a moment.
+                for _ in 0..<40 where value("orientation") != place.settings["orientation"] { try? await Task.sleep(for: .milliseconds(50)) }
+            }
+            change(originals { place.settings[$0] != nil })
+        }
     }
 
     /// Whether the user had the Dock hide itself anyway, so windows never had to make room for it.
@@ -80,29 +96,39 @@ final class DockSettings {
     ]
 
     private var saved: [String: [String: NSObject]] {
-        own.dictionary(forKey: Self.savedKey) as? [String: [String: NSObject]] ?? [:]
+        get { own.dictionary(forKey: Self.savedKey) as? [String: [String: NSObject]] ?? [:] }
+        set { own.set(newValue, forKey: Self.savedKey) }
+    }
+
+    /// Call this before these settings get our values.
+    private func saveOriginals(of settings: [String: NSObject]) {
+        var saved = saved
+        for (key, ours) in settings {
+            if saved[key] == nil || value(key) != saved[key]?["ours"] { saved[key] = ["original": value(key)].compactMapValues(\.self) }
+            saved[key]?["ours"] = ours
+        }
+        self.saved = saved
+        own.synchronize()
+    }
+
+    /// What it takes to undo our changes to some of the settings.
+    private func originals(where isIncluded: (String) -> Bool) -> [String: NSObject?] {
+        let ours = saved.filter { isIncluded($0.key) && $0.value["ours"] == value($0.key) && $0.value["ours"] != $0.value["original"] }
+        return ours.mapValues { $0["original"] }
+    }
+
+    /// Nil removes a setting. Returns whether there was anything to change.
+    @discardableResult private func change(_ settings: [String: NSObject?]) -> Bool {
+        guard !settings.isEmpty else { return false }
+        for (key, value) in settings { dock.set(value, forKey: key) }
+        dock.synchronize()
+        return true
     }
 
     private func value(_ key: String) -> NSObject? { dock.object(forKey: key) as? NSObject }
 
     /// The user's own value, even while ours is in place.
     private func original(_ key: String) -> NSObject? { saved[key].map { $0["original"] } ?? value(key) }
-
-    /// The Dock only reads these settings when it starts. macOS opens it again by itself.
-    static func restartDock() { runningDocks.forEach { kill($0, SIGTERM) } }
-
-    /// The Dock's process ID, straight from the kernel. `NSRunningApplication` can miss a Dock that has only just started,
-    /// and if that one isn't restarted it stays hidden.
-    static var runningDocks: [pid_t] {
-        let mine = UInt32(PROC_UID_ONLY), size = MemoryLayout<pid_t>.size
-        var ids = [pid_t](repeating: 0, count: Int(proc_listpids(mine, getuid(), nil, 0)) / size)
-        let count = Int(proc_listpids(mine, getuid(), &ids, Int32(ids.count * size))) / size
-        return ids.prefix(count).filter { id in
-            var path = [UInt8](repeating: 0, count: 4 * Int(MAXPATHLEN))
-            let length = Int(proc_pidpath(id, &path, UInt32(path.count)))
-            return path.prefix(length).elementsEqual("/System/Library/CoreServices/Dock.app/Contents/MacOS/Dock".utf8)
-        }
-    }
 }
 
 private extension Corner {

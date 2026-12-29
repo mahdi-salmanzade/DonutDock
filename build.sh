@@ -34,7 +34,7 @@ if [[ "${1:-}" == "--release" && -z "$IDENTITY" ]]; then
   echo "A release needs a Developer ID Application certificate." >&2
   exit 1
 fi
-codesign --force --options runtime "$TIMESTAMP" --sign "${IDENTITY:--}" "$APP"
+codesign --force --options runtime --entitlements Support/DonutDock.entitlements "$TIMESTAMP" --sign "${IDENTITY:--}" "$APP"
 echo "Built $APP"
 
 if [[ "${1:-}" == "--install" ]]; then

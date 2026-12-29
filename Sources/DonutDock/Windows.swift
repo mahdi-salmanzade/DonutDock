@@ -25,6 +25,9 @@ nonisolated struct DockSpace: Codable, Equatable {
         NSScreen.screens.lazy.compactMap { DockSpace(screen: $0.frame, visible: $0.visibleFrame) }.first
     }
 
+    /// The edge the user has the Dock at. A hidden one is somewhere else: see `DockPlace`.
+    @MainActor static var usersEdge: Edge { UserDefaults.dock.string(forKey: "orientation").flatMap(Edge.init) ?? .bottom }
+
     /// The Dock grows and shrinks a little as apps come and go, so windows don't all line up exactly.
     private static let slack: CGFloat = 12
     /// Terminals only do whole lines of text, so even one that's as tall as it gets may stop almost a line short.
@@ -63,8 +66,8 @@ nonisolated struct DockSpace: Codable, Equatable {
         return extend(window, by: gap - size)
     }
 
-    /// The screen the Dock comes back on. At the side, that's the one furthest out.
-    private func home(among screens: [CGRect]) -> CGRect? {
+    /// The screen the Dock is on. At the side, that's the one furthest out. The main screen comes first in `screens`.
+    func home(among screens: [CGRect]) -> CGRect? {
         switch edge {
         case .bottom: screens.first
         case .left: screens.min { $0.minX < $1.minX }
@@ -169,7 +172,7 @@ final class WindowFitter {
 
     /// Notes how much space the Dock takes up and which windows stop there. Neither can be told anymore once it's hidden.
     func measureDock() {
-        guard let space = DockSpace.current else { return }
+        guard let space = DockSpace.current, space.edge == DockSpace.usersEdge else { return }
         defaults.set(try? JSONEncoder().encode(space), forKey: "dockSpace")
         let screens = Self.screens
         goals = [:]
@@ -181,7 +184,7 @@ final class WindowFitter {
     /// Nil if the user has moved the Dock to another edge since, so windows needn't make room for it here.
     private var space: DockSpace? {
         let space = defaults.data(forKey: "dockSpace").flatMap { try? JSONDecoder().decode(DockSpace.self, from: $0) }
-        return space?.edge.rawValue == UserDefaults.dock.string(forKey: "orientation") ?? "bottom" ? space : nil
+        return space?.edge == DockSpace.usersEdge ? space : nil
     }
 
     /// Call `fit` once the Dock is gone.

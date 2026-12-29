@@ -25,9 +25,10 @@ extension DockItem {
     }
 
     func open() {
-        guard kind == .app else {
-            NSWorkspace.shared.open(url)
-            return
+        switch kind {
+        case .app: break
+        case .file: return _ = NSWorkspace.shared.open(url)
+        case .trash: return Trash.open()
         }
         // Just like a click in the Dock: this starts the app, or brings it forward and has it show a window.
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration()) { [name] _, error in
