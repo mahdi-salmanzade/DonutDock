@@ -121,3 +121,13 @@ func ignoresTheEdgesAndEverythingElse(pointer: CGPoint) {
     #expect(!AppDelegate.endsSession(request(nil)))
     #expect(!AppDelegate.endsSession(nil))
 }
+
+@MainActor @Test func theSettingsOpenInTheMiddle() {
+    let own = UserDefaults(suiteName: "settings-test")!, windows = WindowFitter(defaults: own)
+    defer { own.removePersistentDomain(forName: "settings-test") }
+    let view = SettingsView(preferences: Preferences(defaults: own), updater: Updater(), dock: DockSettings(own: own), windows: windows, guide: PermissionGuide(windows: windows) { false })
+    let window = SettingsWindow(view), area = CGRect(x: 100, y: 50, width: 1600, height: 900)
+    window.center(in: area)
+    #expect(window.frame.width >= 400 && window.frame.height > 300, "it has its real size by then")
+    #expect(abs(window.frame.midX - area.midX) <= 1 && abs(window.frame.midY - area.midY) <= 1)
+}

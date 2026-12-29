@@ -169,10 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: Settings
 
-    func showSettings() {
-        settingsWindow.makeKeyAndOrderFront(nil)
-        settingsWindow.orderFrontRegardless()  // we're hardly ever the active app
-    }
+    func showSettings() { settingsWindow.show() }
 
     /// Opening the app again is the way in when the menu bar has no room for the icon.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {

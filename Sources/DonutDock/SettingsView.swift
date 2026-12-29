@@ -16,7 +16,19 @@ final class SettingsWindow: NSPanel {
         // ⌘W, as there's no menu with a Close command in it.
         standardWindowButton(.closeButton)?.keyEquivalent = "w"
         standardWindowButton(.closeButton)?.keyEquivalentModifierMask = .command
-        center()
+    }
+
+    func show() {
+        // Where the user has clicked the menu bar icon. If it's open already, it stays where it is.
+        if !isVisible, let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? .main { center(in: screen.visibleFrame) }
+        makeKeyAndOrderFront(nil)
+        orderFrontRegardless()  // we're hardly ever the active app
+    }
+
+    /// It only gets its size once its contents are laid out, and that would otherwise be when it's shown.
+    func center(in area: CGRect) {
+        if let view = contentViewController?.view { setContentSize(view.fittingSize) }
+        setFrameOrigin(CGPoint(x: (area.midX - frame.width / 2).rounded(), y: (area.midY - frame.height / 2).rounded()))
     }
 
     override var canBecomeKey: Bool { !DonutPanel.isReturningKeyboard }
