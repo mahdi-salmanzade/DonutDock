@@ -2,7 +2,7 @@ import AppKit
 
 /// Something in the Dock.
 nonisolated struct DockItem: Identifiable, Equatable {
-    enum Kind { case app, file, trash }
+    enum Kind { case app, file, trash, donutDock }
 
     /// The bundle identifier for apps, otherwise the path.
     let id: String
@@ -48,6 +48,11 @@ nonisolated extension DockItem {
         DockItem(id: "trash", name: "Trash", url: .trashDirectory, kind: .trash)
     }
 
+    /// We're always in the donut ourselves, as the way to the settings.
+    static var donutDock: DockItem {
+        DockItem(id: Bundle.main.bundleIdentifier ?? "DonutDock", name: "DonutDock", url: Bundle.main.bundleURL, kind: .donutDock, isRunning: true)
+    }
+
     private static func name(of url: URL) -> String {
         // Finder can be set to show ".app", which would end up in the name.
         let name = FileManager.default.displayName(atPath: url.path)
@@ -59,7 +64,7 @@ nonisolated extension DockItem {
 nonisolated struct DockContents: Equatable {
     /// Finder and the apps kept in the Dock, in its order.
     var pinned: [DockItem]
-    /// What comes and goes: other open apps, then the folders and the Trash.
+    /// What comes and goes: other open apps, then the folders, DonutDock and the Trash.
     var others: [DockItem]
 
     var apps: [DockItem] { (pinned + others).filter { $0.kind == .app } }
@@ -80,7 +85,7 @@ nonisolated extension DockContents {
 
     init(apps: [Any]?, others files: [Any]?, recent: [Any]?, running: [DockItem]) {
         let runningIDs = Set(running.map(\.id))
-        var seen: Set<String> = []
+        var seen: Set = [DockItem.donutDock.id]  // even if the user keeps it in the Dock, it has a place already
         func fresh(_ items: [DockItem]) -> [DockItem] {
             items.filter { seen.insert($0.id).inserted }.map { item in
                 var item = item
@@ -95,7 +100,7 @@ nonisolated extension DockContents {
         }
         let finder = DockItem(app: URL(filePath: "/System/Library/CoreServices/Finder.app"))
         pinned = fresh([finder].compactMap(\.self) + Self.items(in: apps))
-        others = group(fresh(running + Self.items(in: recent))) + group(fresh(Self.items(in: files) + [.trash]))
+        others = group(fresh(running + Self.items(in: recent))) + group(fresh(Self.items(in: files)) + [.donutDock, .trash])
     }
 
     private static func items(in tiles: [Any]?) -> [DockItem] {
@@ -126,17 +131,19 @@ nonisolated extension DockContents {
     }
 
     /// The quarter ring, innermost arc first: the most used apps, then the open ones. Any room left in the second arc
-    /// goes to the next most used, and further arcs only appear when there are more open apps than fit.
+    /// goes to the next most used, except for its last place, which is DonutDock's. Further arcs only appear when there are more
+    /// open apps than fit.
     static func arcs(ranked: [DockItem], capacities: [Int]) -> [[DockItem]] {
-        guard let first = capacities.first, ranked.count > first else { return ranked.isEmpty ? [] : [ranked] }
+        guard let first = capacities.first, ranked.count >= first else { return [ranked + [.donutDock]] }
         let rest = ranked.dropFirst(first)
         let open = rest.filter(\.isRunning), closed = rest.filter { !$0.isRunning }
         var arcs = [Array(ranked.prefix(first))]
         var queue = open[...]
         for (index, capacity) in capacities.enumerated().dropFirst() where index == 1 || !queue.isEmpty {
-            var arc = Array(queue.prefix(capacity))
-            queue = queue.dropFirst(capacity)
-            if index == 1 { arc += closed.prefix(capacity - arc.count) }
+            let room = index == 1 ? capacity - 1 : capacity
+            var arc = Array(queue.prefix(room))
+            queue = queue.dropFirst(room)
+            if index == 1 { arc += closed.prefix(room - arc.count) + [.donutDock] }
             arcs.append(arc)
         }
         return arcs

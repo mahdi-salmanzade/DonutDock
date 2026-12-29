@@ -245,12 +245,8 @@ final class Donut {
         guard isOpen else { return }
         switch target {
         case .arrow: toggleFull()
-        case .settings:
-            close()
-            panel.ignoresMouseEvents = false  // as when an item is picked
-            showSettings()
         case .item(let id):
-            if let item = items[id] { launch(item) }
+            if let item = items[id] { if item.kind == .donutDock { showSettings() } else { launch(item) } }
             picked = id
             close()
         }
@@ -273,18 +269,23 @@ final class Donut {
         defer { isShowingMenu = false }
         guard isOpen, let selection, let middle = layout.position(of: selection), let window = view.window, let screen = window.screen else { return }
         let menu = NSMenu()
-        if let item, item.isRunning, needsPermission() {
+        if let item, item.kind == .app, item.isRunning, needsPermission() {
             menu.addItem("Allow Window List…") { [weak self] in
                 self?.close()
                 self?.guideToPermission()
             }
             menu.addItem(.separator())
         }
-        if let item {
+        if let item, item.kind != .donutDock {
             item.addActions(to: menu, windows: windows, recents: recents) { [weak self] in self?.close() }
             badges.addAction(to: menu, for: item.id)
         } else {
-            menu.addItem("DonutDock Settings…") { [weak self] in self?.choose(.settings) }
+            menu.addItem("DonutDock Settings…") { [weak self] in
+                self?.close()
+                self?.showSettings()
+            }
+            menu.addItem(.separator())
+            menu.addItem("Quit DonutDock") { NSApp.terminate(nil) }
         }
 
         let size = layout.metrics.icon * (1 + DonutView.magnification)

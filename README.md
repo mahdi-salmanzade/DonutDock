@@ -8,7 +8,7 @@ Swaps the Dock for a donut in the corner of your screen.
 
 - Point at the bottom-left corner for a quarter ring with the apps you use most and the ones that are open
 - Click the arrow and it rolls out into the full donut: your whole Dock, one ring inside another
-- Click the gear to pick another corner, or to give it a keyboard shortcut
+- Click DonutDock's own icon in it to pick another corner, or to give it a keyboard shortcut
 - Badges, such as the number of unread messages, show on the icons
 - Right-click an app to pick one of its windows or recent files, see all its windows side by side, hide it or quit it
 - Windows get the space the Dock used to take, and fly to your corner when you minimize them

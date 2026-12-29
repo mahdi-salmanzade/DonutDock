@@ -9,7 +9,7 @@ extension DockItem {
         let image: NSImage = switch kind {
         case .trash: NSImage(named: Self.trashIsFull ? NSImage.trashFullName : NSImage.trashEmptyName) ?? NSImage()
         case .file where !url.isFileURL: NSWorkspace.shared.icon(for: .internetLocation)
-        case .app, .file: NSWorkspace.shared.icon(forFile: url.path)
+        case .app, .file, .donutDock: NSWorkspace.shared.icon(forFile: url.path)
         }
         image.size = NSSize(width: 128, height: 128)  // or it's drawn from the 32-point version
         return image
@@ -26,7 +26,7 @@ extension DockItem {
 
     func open() {
         switch kind {
-        case .app: break
+        case .app, .donutDock: break
         case .file: return _ = NSWorkspace.shared.open(url)
         case .trash: return Trash.open()
         }

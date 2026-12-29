@@ -23,13 +23,20 @@ private var chess: [String: Any] { tile("/System/Applications/Chess.app") }
     #expect(contents.pinned.map(\.name) == ["Finder", "Calculator", "Chess"])
     #expect(contents.pinned.map(\.startsGroup) == [false, false, true])
     #expect(contents.pinned.map(\.isRunning) == [false, false, true])
-    #expect(contents.others.map(\.name) == ["com.example.other", "Shared", "Trash"])
-    #expect(contents.others.map(\.startsGroup) == [true, true, false])
+    #expect(contents.others.map(\.name) == ["com.example.other", "Shared", "DonutDock", "Trash"])
+    #expect(contents.others.map(\.startsGroup) == [true, true, false, false])
 }
 
 @Test func anAppIsOnlyShownOnce() {
     let contents = DockContents(apps: [calculator, calculator], others: nil, recent: [calculator, chess], running: [])
-    #expect((contents.pinned + contents.others).map(\.name) == ["Finder", "Calculator", "Chess", "Trash"])
+    #expect((contents.pinned + contents.others).map(\.name) == ["Finder", "Calculator", "Chess", "DonutDock", "Trash"])
+}
+
+@Test func donutDockHasOnePlaceOfItsOwn() {
+    let own = DockItem.donutDock
+    let contents = DockContents(apps: [calculator], others: nil, recent: nil, running: [app(own.id)])
+    #expect((contents.pinned + contents.others).map(\.name) == ["Finder", "Calculator", "DonutDock", "Trash"], "even if it's in the Dock too")
+    #expect(!contents.apps.contains { $0.id == own.id }, "it doesn't compete with the apps")
 }
 
 @Test(arguments: [
@@ -49,20 +56,21 @@ func ringsNestAsTheDockGrows(pinned: Int, others: Int, size: Int, rings: [Int]) 
 @Test func quarterHasTheMostUsedThenTheOpenApps() {
     let ranked = (0..<20).map { app("\($0)", running: [1, 7, 15].contains($0)) }
     let arcs = DockContents.arcs(ranked: ranked, capacities: [4, 6, 8])
-    #expect(arcs.map { $0.map(\.id) } == [["0", "1", "2", "3"], ["7", "15", "4", "5", "6", "8"]])
+    #expect(arcs.map { $0.map(\.id) } == [["0", "1", "2", "3"], ["7", "15", "4", "5", "6", DockItem.donutDock.id]])
 }
 
 @Test func quarterGrowsToFitEveryOpenApp() {
     let ranked = (0..<30).map { app("\($0)", running: $0 < 15) }
     let arcs = DockContents.arcs(ranked: ranked, capacities: [4, 6, 8])
-    #expect(arcs.map(\.count) == [4, 6, 5])
+    #expect(arcs.map(\.count) == [4, 6, 6])
     #expect(!arcs.joined().contains { !$0.isRunning })
+    #expect(arcs[1].last == .donutDock, "always in the same place")
 }
 
 @Test func quarterCopesWithVeryFewApps() {
-    #expect(DockContents.arcs(ranked: [], capacities: [4, 6, 8]).isEmpty)
-    #expect(DockContents.arcs(ranked: [app("a")], capacities: [4, 6, 8]).map(\.count) == [1])
-    #expect(DockContents.arcs(ranked: (0..<5).map { app("\($0)") }, capacities: [4, 6, 8]).map(\.count) == [4, 1])
+    #expect(DockContents.arcs(ranked: [], capacities: [4, 6, 8]) == [[.donutDock]])
+    #expect(DockContents.arcs(ranked: [app("a")], capacities: [4, 6, 8]).map(\.count) == [2])
+    #expect(DockContents.arcs(ranked: (0..<5).map { app("\($0)") }, capacities: [4, 6, 8]).map(\.count) == [4, 2])
 }
 
 @Test func readsBadges() {

@@ -50,8 +50,6 @@ nonisolated struct Metrics: Equatable {
     var pitch: CGFloat { icon * 1.5 }
     /// The round button in the middle, which holds the arrow.
     var hub: CGFloat { icon * 1.05 }
-    /// The small round button with the gear.
-    var gear: CGFloat { icon * 0.6 }
     /// The donut's distance from the edges of the screen.
     var margin: CGFloat { 16 }
 }
@@ -67,7 +65,6 @@ nonisolated struct DonutLayout: Equatable {
 
     nonisolated enum Target: Hashable {
         case arrow
-        case settings
         case item(String)
     }
 
@@ -82,8 +79,6 @@ nonisolated struct DonutLayout: Equatable {
     var hub: CGFloat
     /// Where the arrow itself is drawn; in the quarter it can't be in the middle, which is off screen.
     var arrow: CGPoint
-    /// The middle of the gear's button.
-    var gear: CGPoint
     /// Innermost first.
     var radii: [CGFloat]
     /// The angle from one item to the next, for each ring.
@@ -114,7 +109,7 @@ nonisolated struct DonutLayout: Equatable {
         let capacities = quarterCapacities(metrics)
         let start = corner.isBottom ? Double.pi / 2 : (corner.isLeft ? 0 : .pi)
         let direction: Double = corner.isLeft ? -1 : 1
-        var layout = DonutLayout(metrics: metrics, center: .zero, hub: metrics.hub * 1.3, arrow: .zero, gear: .zero, radii: [], steps: [], slots: [])
+        var layout = DonutLayout(metrics: metrics, center: .zero, hub: metrics.hub * 1.3, arrow: .zero, radii: [], steps: [], slots: [])
         for (arc, items) in arcs.enumerated() {
             let radius = quarterRadius(arc, metrics)
             let step = usableAngle(radius, metrics) / Double(capacities[arc] - 1)
@@ -127,9 +122,6 @@ nonisolated struct DonutLayout: Equatable {
         }
         let offset = layout.hub * 0.42
         layout.arrow = CGPoint(x: corner.inward.dx * offset, y: corner.inward.dy * offset)
-        // Halfway from the button to the first arc, at the side of the screen, where there's no menu bar.
-        let distance = (layout.hub + quarterRadius(0, metrics) - metrics.band / 2) / 2, side = metrics.margin + metrics.gear / 2
-        layout.gear = CGPoint(x: corner.inward.dx * side, y: corner.inward.dy * (distance * distance - side * side).squareRoot())
         return layout
     }
 
@@ -152,11 +144,7 @@ nonisolated struct DonutLayout: Equatable {
         let radius = edge(metrics)
         let center = CGPoint(x: corner.inward.dx * (radius + metrics.margin + inset.width),
                              y: corner.inward.dy * (radius + metrics.margin + inset.height))
-        var layout = DonutLayout(metrics: metrics, center: center, hub: metrics.hub, arrow: center, gear: .zero, radii: radii(metrics), steps: [], slots: [])
-        // Beside a round donut there's room at the edge of the screen. Not in the corner: the pointer is still there after
-        // a click on the arrow, and the second half of a double click would open the settings.
-        let side = metrics.margin + metrics.gear / 2
-        layout.gear = CGPoint(x: corner.inward.dx * (side + inset.width), y: 2 * center.y - corner.inward.dy * (side + inset.height))
+        var layout = DonutLayout(metrics: metrics, center: center, hub: metrics.hub, arrow: center, radii: radii(metrics), steps: [], slots: [])
         for (ring, items) in rings.reversed().enumerated() {
             let step = 2 * Double.pi / Double(max(items.count, 1))
             layout.steps.append(step)
@@ -183,16 +171,14 @@ nonisolated struct DonutLayout: Equatable {
     func position(of target: Target) -> CGPoint? {
         switch target {
         case .arrow: arrow
-        case .settings: gear
         case .item(let id): slots.first { $0.id == id }.map(position)
         }
     }
 
     /// What's under the pointer. Each item owns its whole slice of the ring, so there are no dead spots between icons,
-    /// and the hole belongs to the arrow. The gear has a little room around it, up to the edge of the screen, where the pointer stops.
+    /// and the entire hole belongs to the arrow.
     func target(at point: CGPoint) -> Target? {
         guard let innermost = radii.first else { return nil }
-        if hypot(max(abs(point.x) - abs(gear.x), 0), point.y - gear.y) < metrics.gear * 0.7 { return .settings }
         if hypot(point.x - center.x, point.y - center.y) < innermost - metrics.band / 2 { return .arrow }
 
         guard let spot = spot(at: point) else { return nil }
@@ -227,7 +213,7 @@ nonisolated struct DonutLayout: Equatable {
     /// The nearest thing in the direction of an arrow key.
     func next(from current: Target?, toward direction: CGVector) -> Target? {
         guard let current, let start = position(of: current) else { return slots.first.map { .item($0.id) } }
-        let candidates = [(Target.arrow, arrow), (.settings, gear)] + slots.map { (Target.item($0.id), position(of: $0)) }
+        let candidates = [(Target.arrow, arrow)] + slots.map { (Target.item($0.id), position(of: $0)) }
         let ahead = candidates.compactMap { target, point -> (target: Target, cost: CGFloat)? in
             let dx = point.x - start.x, dy = point.y - start.y
             let along = dx * direction.dx + dy * direction.dy
