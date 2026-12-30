@@ -50,6 +50,8 @@ nonisolated struct Metrics: Equatable {
     var pitch: CGFloat { icon * 1.5 }
     /// The round button in the middle, which holds the arrow.
     var hub: CGFloat { icon * 1.05 }
+    /// A quick action, the button around it included.
+    var button: CGFloat { icon * 0.62 }
     /// The donut's distance from the edges of the screen.
     var margin: CGFloat { 16 }
 }
@@ -66,6 +68,13 @@ nonisolated struct DonutLayout: Equatable {
     nonisolated enum Target: Hashable {
         case arrow
         case item(String)
+        case action(QuickAction)
+    }
+
+    /// The quick actions go around the arrow, in the hole.
+    nonisolated struct Buttons: Equatable {
+        var radius: CGFloat
+        var angles: [QuickAction: Double] = [:]
     }
 
     /// A place on one of the rings.
@@ -84,15 +93,16 @@ nonisolated struct DonutLayout: Equatable {
     /// The angle from one item to the next, for each ring.
     var steps: [Double]
     var slots: [Slot]
+    var buttons = Buttons(radius: 0)
 
     // MARK: The quarter ring
 
     /// How many items fit in each arc of the quarter, innermost first.
-    static func quarterCapacities(_ metrics: Metrics) -> [Int] {
-        (0..<3).map { arc in
-            let radius = quarterRadius(arc, metrics)
-            return Int(usableAngle(radius, metrics) * radius / (metrics.icon * 1.22)) + 1
-        }
+    static func quarterCapacities(_ metrics: Metrics) -> [Int] { (0..<3).map { quarterCapacity($0, metrics) } }
+
+    static func quarterCapacity(_ arc: Int, _ metrics: Metrics) -> Int {
+        let radius = quarterRadius(arc, metrics)
+        return Int(usableAngle(radius, metrics) * radius / (metrics.icon * 1.22)) + 1
     }
 
     private static func quarterRadius(_ arc: Int, _ metrics: Metrics) -> CGFloat {
@@ -104,15 +114,15 @@ nonisolated struct DonutLayout: Equatable {
         .pi / 2 - 2 * asin(metrics.icon * 0.72 / radius)
     }
 
-    /// The donut tucked into `corner`, with only a quarter of it on screen. Items run from top to bottom.
-    static func quarter(_ arcs: [[String]], corner: Corner, metrics: Metrics) -> DonutLayout {
-        let capacities = quarterCapacities(metrics)
+    /// The donut tucked into `corner`, with only a quarter of it on screen. Items run from top to bottom. The files of an open folder
+    /// are just another arc.
+    static func quarter(_ arcs: [[String]], actions: [QuickAction] = [], corner: Corner, metrics: Metrics) -> DonutLayout {
         let start = corner.isBottom ? Double.pi / 2 : (corner.isLeft ? 0 : .pi)
         let direction: Double = corner.isLeft ? -1 : 1
         var layout = DonutLayout(metrics: metrics, center: .zero, hub: metrics.hub * 1.3, arrow: .zero, radii: [], steps: [], slots: [])
         for (arc, items) in arcs.enumerated() {
             let radius = quarterRadius(arc, metrics)
-            let step = usableAngle(radius, metrics) / Double(capacities[arc] - 1)
+            let step = usableAngle(radius, metrics) / Double(quarterCapacity(arc, metrics) - 1)
             layout.radii.append(radius)
             layout.steps.append(step)
             for (index, id) in items.enumerated() {
@@ -122,20 +132,40 @@ nonisolated struct DonutLayout: Equatable {
         }
         let offset = layout.hub * 0.42
         layout.arrow = CGPoint(x: corner.inward.dx * offset, y: corner.inward.dy * offset)
+
+        // Halfway between the arrow and the first arc, and no further apart than they have to be to look like one group.
+        layout.buttons.radius = (layout.hub + quarterRadius(0, metrics) - metrics.band / 2) / 2
+        let room = Double.pi / 2 - 2 * asin(metrics.button * 0.8 / layout.buttons.radius)
+        let step = min(room / Double(max(actions.count - 1, 1)), .pi / 6)
+        for (index, action) in actions.enumerated() {
+            let fromMiddle = Double(index) - Double(actions.count - 1) / 2
+            layout.buttons.angles[action] = start + direction * (.pi / 4 + fromMiddle * step)
+        }
         return layout
     }
 
     // MARK: The full donut
 
-    /// The whole donut, beside `corner`. `rings` come outermost first, and each runs clockwise from 12 o'clock.
-    /// `space` is the room the screen has, and `inset` is what to stay clear of, such as the menu bar.
-    static func full(_ rings: [[String]], corner: Corner, metrics: Metrics, space: CGSize, inset: CGSize = .zero) -> DonutLayout {
-        func radii(_ metrics: Metrics) -> [CGFloat] {
-            rings.reversed().reduce(into: []) { radii, ring in
-                let roomy = CGFloat(ring.count) * metrics.icon * 1.32 / (2 * .pi)
-                radii.append(max(radii.last.map { $0 + metrics.pitch } ?? metrics.icon * 2, roomy))
-            }
+    /// How wide each ring has to be, innermost first. The quick actions need a larger hole.
+    private static func fullRadii(_ rings: [[String]], hasActions: Bool, _ metrics: Metrics) -> [CGFloat] {
+        rings.reversed().reduce(into: []) { radii, ring in
+            let roomy = CGFloat(ring.count) * metrics.icon * 1.32 / (2 * .pi)
+            radii.append(max(radii.last.map { $0 + metrics.pitch } ?? metrics.icon * (hasActions ? 2.75 : 2), roomy))
         }
+    }
+
+    /// How many files there's room for in a ring around `rings`.
+    static func filesCapacity(around rings: [[String]], hasActions: Bool, metrics: Metrics) -> Int {
+        let radius = (fullRadii(rings, hasActions: hasActions, metrics).last ?? 0) + metrics.pitch
+        return Int(2 * .pi * radius / (metrics.icon * 1.32))
+    }
+
+    /// The whole donut, beside `corner`. `rings` come outermost first, and each runs clockwise from 12 o'clock. `files` go around
+    /// them, for as far as they go. `space` is the room the screen has, and `inset` is what to stay clear of, such as the menu bar.
+    static func full(_ apps: [[String]], files: [String] = [], actions: [QuickAction] = [], corner: Corner, metrics: Metrics, space: CGSize,
+                     inset: CGSize = .zero) -> DonutLayout {
+        let rings = files.isEmpty ? apps : [files] + apps
+        func radii(_ metrics: Metrics) -> [CGFloat] { fullRadii(rings, hasActions: !actions.isEmpty, metrics) }
         func edge(_ metrics: Metrics) -> CGFloat { (radii(metrics).last ?? 0) + metrics.band / 2 }
 
         // Shrink everything if there are more rings than the screen has room for.
@@ -146,11 +176,17 @@ nonisolated struct DonutLayout: Equatable {
                              y: corner.inward.dy * (radius + metrics.margin + inset.height))
         var layout = DonutLayout(metrics: metrics, center: center, hub: metrics.hub, arrow: center, radii: radii(metrics), steps: [], slots: [])
         for (ring, items) in rings.reversed().enumerated() {
-            let step = 2 * Double.pi / Double(max(items.count, 1))
+            let isFiles = ring == apps.count
+            let places = isFiles ? max(items.count, filesCapacity(around: apps, hasActions: !actions.isEmpty, metrics: metrics)) : items.count
+            let step = 2 * Double.pi / Double(max(places, 1))
             layout.steps.append(step)
             for (index, id) in items.enumerated() {
                 layout.slots.append(Slot(id: id, ring: ring, angle: .pi / 2 - Double(index) * step))
             }
+        }
+        layout.buttons.radius = (layout.hub + (layout.radii.first ?? 0) - metrics.band / 2) / 2
+        for (index, action) in actions.enumerated() {
+            layout.buttons.angles[action] = .pi / 2 - Double(index) * 2 * .pi / Double(actions.count)
         }
         return layout
     }
@@ -165,21 +201,36 @@ nonisolated struct DonutLayout: Equatable {
     func radius(of ring: Int) -> CGFloat { radii.isEmpty ? hub : radii[min(ring, radii.count - 1)] }
 
     func position(of slot: Slot) -> CGPoint {
-        CGPoint(x: center.x + radii[slot.ring] * cos(slot.angle), y: center.y + radii[slot.ring] * sin(slot.angle))
+        position(radius: radii[slot.ring], angle: slot.angle)
     }
 
     func position(of target: Target) -> CGPoint? {
         switch target {
         case .arrow: arrow
         case .item(let id): slots.first { $0.id == id }.map(position)
+        case .action(let action): buttons.angles[action].map { position(radius: buttons.radius, angle: $0) }
         }
     }
 
+    private func position(radius: CGFloat, angle: Double) -> CGPoint {
+        CGPoint(x: center.x + radius * cos(angle), y: center.y + radius * sin(angle))
+    }
+
+    /// How large the thing itself is.
+    func size(of target: Target) -> CGFloat { if case .action = target { metrics.button } else { metrics.icon } }
+
     /// What's under the pointer. Each item owns its whole slice of the ring, so there are no dead spots between icons,
-    /// and the entire hole belongs to the arrow.
+    /// and the hole belongs to the arrow, except on and right around a quick action.
     func target(at point: CGPoint) -> Target? {
         guard let innermost = radii.first else { return nil }
-        if hypot(point.x - center.x, point.y - center.y) < innermost - metrics.band / 2 { return .arrow }
+        if hypot(point.x - center.x, point.y - center.y) < innermost - metrics.band / 2 {
+            let distances = buttons.angles.mapValues { angle in
+                let button = position(radius: buttons.radius, angle: angle)
+                return hypot(point.x - button.x, point.y - button.y)
+            }
+            guard let nearest = distances.min(by: { $0.value < $1.value }), nearest.value < metrics.button * 0.7 else { return .arrow }
+            return .action(nearest.key)
+        }
 
         guard let spot = spot(at: point) else { return nil }
         let nearest = slots.filter { $0.ring == spot.ring }.min { Self.turn($0.angle, spot.angle) < Self.turn($1.angle, spot.angle) }
@@ -213,7 +264,8 @@ nonisolated struct DonutLayout: Equatable {
     /// The nearest thing in the direction of an arrow key.
     func next(from current: Target?, toward direction: CGVector) -> Target? {
         guard let current, let start = position(of: current) else { return slots.first.map { .item($0.id) } }
-        let candidates = [(Target.arrow, arrow)] + slots.map { (Target.item($0.id), position(of: $0)) }
+        let actions = buttons.angles.keys.compactMap { action in position(of: .action(action)).map { (Target.action(action), $0) } }
+        let candidates = [(Target.arrow, arrow)] + actions + slots.map { (Target.item($0.id), position(of: $0)) }
         let ahead = candidates.compactMap { target, point -> (target: Target, cost: CGFloat)? in
             let dx = point.x - start.x, dy = point.y - start.y
             let along = dx * direction.dx + dy * direction.dy

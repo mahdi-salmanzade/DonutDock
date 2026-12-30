@@ -5,7 +5,7 @@ import SwiftUI
 /// Takes pictures of the donut, for the README and for checking the design. It shows stock apps over a backdrop of its own,
 /// so nothing personal ends up in them. Only in debug builds:
 ///
-///     swift run DonutDock --demo <folder> [looks…] [corner]
+///     swift run DonutDock --demo <folder> [looks…] [corner] [files]
 ///     swift run DonutDock --demo <folder> film [calm]
 final class Demo {
     private let folder: URL
@@ -31,11 +31,12 @@ final class Demo {
     private init(folder: URL, options: Set<String>) {
         self.folder = folder
         self.options = options
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         corner = options.compactMap(Corner.init).first ?? .bottomLeft
-        let size = CGSize(width: 760, height: 640)
+        let size = options.contains("files") ? CGSize(width: 900, height: 880) : CGSize(width: 760, height: 640)
         area = CGRect(x: corner.isLeft ? screen.frame.minX : screen.frame.maxX - size.width,
                       y: corner.isBottom ? screen.frame.minY : screen.frame.maxY - size.height, width: size.width, height: size.height)
+        try? FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
+        Self.fill(downloads)
     }
 
     private static func panel(above offset: Int) -> NSPanel {
@@ -54,19 +55,47 @@ final class Demo {
     ]
     private static let running = ["Safari", "Mail", "Messages", "Music", "Notes", "Calendar", "Preview", "Terminal"]
 
+    /// Stands in for the user's own.
+    private var downloads: URL { folder.appending(path: "Downloads", directoryHint: .isDirectory) }
+
+    private static func fill(_ folder: URL) {
+        func save(_ name: String, _ size: CGSize, @ViewBuilder _ content: () -> some View) {
+            let renderer = ImageRenderer(content: content().frame(width: size.width, height: size.height))
+            let type: (NSBitmapImageRep.FileType) = name.hasSuffix(".png") ? .png : .jpeg
+            guard let image = renderer.cgImage else { return }
+            try? NSBitmapImageRep(cgImage: image).representation(using: type, properties: [:])?.write(to: folder.appending(path: name))
+        }
+        let colors: [[Color]] = [[.orange, .pink], [.cyan, .blue], [.mint, .green], [.indigo, .purple], [.yellow, .red], [.teal, .indigo]]
+        let photos = ["Beach.jpg", "Sunset.jpg", "Garden.jpg", "Night sky.jpg", "Autumn.jpg", "Lake.jpg"]
+        for (index, name) in photos.enumerated() {
+            save(name, index.isMultiple(of: 2) ? CGSize(width: 400, height: 300) : CGSize(width: 300, height: 400)) {
+                LinearGradient(colors: colors[index], startPoint: .top, endPoint: .bottom)
+                    .overlay(alignment: .bottom) { Circle().fill(.white.opacity(0.5)).frame(width: 260, height: 260).offset(y: 120) }
+            }
+        }
+        save("Screenshot.png", CGSize(width: 400, height: 260)) {
+            VStack(alignment: .leading) { ForEach(0..<6) { Capsule().fill(.gray.opacity(0.5)).frame(width: 340 - CGFloat($0) * 30, height: 16) } }
+                .frame(maxWidth: .infinity, maxHeight: .infinity).background(.white)
+        }
+        let text = String(repeating: "The quick brown fox jumps over the lazy dog. ", count: 30)
+        for name in ["Recipe.txt", "Ideas.md", "Packing list.txt", "Minutes.md", "Lyrics.txt"] { try? text.write(to: folder.appending(path: name), atomically: true, encoding: .utf8) }
+        for name in ["Fonts.zip", "Backup.zip", "Song.m4a", "Budget.csv", "Installer.dmg"] { try? Data([0]).write(to: folder.appending(path: name)) }
+        for name in ["Holiday", "Invoices"] { try? FileManager.default.createDirectory(at: folder.appending(path: name), withIntermediateDirectories: true) }
+    }
+
     private static func item(_ name: String) -> DockItem? {
         ["/System/Applications", "/System/Applications/Utilities", "/Applications", "/System/Cryptexes/App/System/Applications"].lazy
             .map { URL(filePath: "\($0)/\(name).app") }.first { FileManager.default.fileExists(atPath: $0.path) }
             .flatMap(DockItem.init(app:))
     }
 
-    private static func contents() -> DockContents {
-        let tiles: [[String: Any]] = dock.map { name in
-            guard let name, let item = item(name) else { return ["tile-type": "spacer-tile"] }
+    private func contents() -> DockContents {
+        let tiles: [[String: Any]] = Self.dock.map { name in
+            guard let name, let item = Self.item(name) else { return ["tile-type": "spacer-tile"] }
             return ["tile-type": "file-tile", "tile-data": ["file-data": ["_CFURLString": item.url.absoluteString]]]
         }
-        let downloads: [String: Any] = ["tile-type": "directory-tile", "tile-data": ["file-data": ["_CFURLString": URL.downloadsDirectory.absoluteString]]]
-        return DockContents(apps: tiles, others: [downloads], recent: nil, running: running.compactMap(item))
+        let downloads: [String: Any] = ["tile-type": "directory-tile", "tile-data": ["file-data": ["_CFURLString": downloads.absoluteString]]]
+        return DockContents(apps: tiles, others: [downloads], recent: nil, running: Self.running.compactMap(Self.item))
     }
 
     private func makeDonut() -> Donut {
@@ -78,7 +107,12 @@ final class Demo {
         }
         let isCalm = options.contains("calm")
         let badges = Badges(defaults: defaults) { ["com.apple.mail": "3", "com.apple.MobileSMS": "12"] }
-        return Donut(usage: usage, badges: badges, contents: Self.contents, animates: { !isCalm }, launch: { _ in })
+        let actions = options.compactMap(QuickAction.init)
+        let donut = Donut(usage: usage, badges: badges, contents: { [unowned self] in contents() },
+                          actions: { actions.isEmpty ? QuickAction.standard : QuickAction.allCases.filter(actions.contains) },
+                          animates: { !isCalm }, launch: { _ in }, run: { _ in })
+        donut.downloads = DockItem(id: "downloads", name: "Downloads", url: downloads, kind: .folder(.dateAdded))
+        return donut
     }
 
     private func show(_ look: Backdrop.Look) {
@@ -95,6 +129,10 @@ final class Demo {
         let chosen = Backdrop.Look.allCases.filter { options.contains($0.rawValue) }
         for look in chosen.isEmpty ? Backdrop.Look.allCases : chosen {
             show(look)
+            if options.contains("files") {
+                await takePicturesOfFiles(look)
+                continue
+            }
             donut.open(in: corner, of: screen)
             await pause(1)
             await capture("\(look.rawValue)-quarter")
@@ -113,6 +151,33 @@ final class Demo {
             donut.close()
             await pause(0.4)
         }
+    }
+
+    private func takePicturesOfFiles(_ look: Backdrop.Look) async {
+        donut.open(in: corner, of: screen)
+        await pause(0.8)
+        hover(.action(.downloads))
+        await pause(0.4)
+        await capture("\(look.rawValue)-button")
+        donut.choose(.action(.downloads))
+        await pause(1.3)
+        await capture("\(look.rawValue)-quarter-files")
+        hover(donut.layout.slots.last { $0.ring == donut.layout.radii.count - 1 }.map { .item($0.id) } ?? .arrow)
+        await pause(0.4)
+        await capture("\(look.rawValue)-quarter-files-hover")
+        donut.toggleFull()
+        await pause(1.4)
+        await capture("\(look.rawValue)-full-files")
+        donut.choose(.action(.downloads))
+        await pause(0.8)
+        await capture("\(look.rawValue)-full-buttons")
+        donut.close()
+        await pause(0.4)
+    }
+
+    private func hover(_ target: DonutLayout.Target) {
+        guard let place = donut.layout.position(of: target) else { return print("Disturbed; run it again.") }
+        donut.pointerMoved(to: onScreen(place))
     }
 
     private func hover(_ index: Int) {

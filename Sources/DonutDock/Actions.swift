@@ -9,7 +9,7 @@ extension DockItem {
         let image: NSImage = switch kind {
         case .trash: NSImage(named: Trash.isFull ? NSImage.trashFullName : NSImage.trashEmptyName) ?? NSImage()
         case .file where !url.isFileURL: NSWorkspace.shared.icon(for: .internetLocation)
-        case .app, .file, .donutDock: NSWorkspace.shared.icon(forFile: url.path)
+        case .app, .file, .folder, .donutDock: NSWorkspace.shared.icon(forFile: url.path)
         }
         image.size = NSSize(width: 128, height: 128)  // or it's drawn from the 32-point version
         return image
@@ -22,7 +22,7 @@ extension DockItem {
     func open() {
         switch kind {
         case .app, .donutDock: break
-        case .file: return _ = NSWorkspace.shared.open(url)
+        case .file, .folder: return _ = NSWorkspace.shared.open(url)
         case .trash: return Trash.open()
         }
         // Just like a click in the Dock: this starts the app, or brings it forward and has it show a window.

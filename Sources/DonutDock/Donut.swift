@@ -14,17 +14,24 @@ final class Donut {
     private(set) var items: [String: DockItem] = [:]
     private(set) var icons: [String: NSImage] = [:]
     let badges: Badges
+    /// The one that's open, with its files in a ring around the rest.
+    private(set) var folder: Folder?
 
     private(set) var selection: DonutLayout.Target?
     /// What the icons swell around: the pointer, or the selected item when it's the keyboard.
     private(set) var spot: DonutLayout.Spot?
     private(set) var isPressed = false
-    /// The item that was picked, while the donut closes.
-    private(set) var picked: String?
+    /// What was picked, while the donut closes.
+    private(set) var picked: DonutLayout.Target?
     private(set) var isShowingMenu = false
 
     var layout: DonutLayout { isFull ? full : quarter }
 
+    /// Whether choosing Downloads again closes it.
+    var isShowingDownloads: Bool { folder?.item.url.standardizedFileURL == downloads.url.standardizedFileURL }
+
+    @ObservationIgnored var downloads = DockItem.downloads
+    @ObservationIgnored var read: (DockItem) async throws -> Folder = { try await Folder.read($0) }
     @ObservationIgnored var showSettings: () -> Void = {}
     /// Whether the user has yet to let us near other apps' windows, and what helps them with that.
     @ObservationIgnored var needsPermission: () -> Bool = { false }
@@ -32,22 +39,33 @@ final class Donut {
     @ObservationIgnored private let usage: Usage
     @ObservationIgnored private let contents: () -> DockContents
     @ObservationIgnored private let animates: () -> Bool
+    @ObservationIgnored private let actions: () -> [QuickAction]
     @ObservationIgnored private let launch: (DockItem) -> Void
+    @ObservationIgnored private let run: (QuickAction) -> Void
     @ObservationIgnored private let panel = DonutPanel()
+    @ObservationIgnored private var plan = Plan()
+    @ObservationIgnored private var firstFile = 0
+    @ObservationIgnored private var reading: Task<Void, Never>?
+    /// What there's a thumbnail of, or will be.
+    @ObservationIgnored private var pictured: Set<String> = []
+    @ObservationIgnored private var screen: NSScreen?
     @ObservationIgnored private var screenCorner = CGPoint.zero
+    @ObservationIgnored private var pointer = CGPoint.zero
     @ObservationIgnored private var pointerHasArrived = false
     @ObservationIgnored private var lastToggle = Date.distantPast
     @ObservationIgnored private var leaving: Task<Void, Never>?
     @ObservationIgnored private var watchingBadges: Task<Void, Never>?
     @ObservationIgnored private var escape: HotKey?
 
-    init(usage: Usage, badges: Badges, contents: @escaping () -> DockContents = { .current() }, animates: @escaping () -> Bool,
-         launch: @escaping (DockItem) -> Void = { $0.open() }) {
+    init(usage: Usage, badges: Badges, contents: @escaping () -> DockContents = { .current() }, actions: @escaping () -> [QuickAction] = { [] },
+         animates: @escaping () -> Bool, launch: @escaping (DockItem) -> Void = { $0.open() }, run: @escaping (QuickAction) -> Void = { $0.run() }) {
         self.usage = usage
         self.badges = badges
         self.contents = contents
+        self.actions = actions
         self.animates = animates
         self.launch = launch
+        self.run = run
     }
 
     // MARK: Opening and closing
@@ -76,6 +94,8 @@ final class Donut {
         isAnimated = animates()
         isFull = false
         (selection, spot, picked) = (nil, nil, nil)
+        self.screen = screen
+        stopReading()
         prepare(for: screen)
 
         panel.takesKeyboard = keyboard
@@ -134,11 +154,7 @@ final class Donut {
     /// Swaps between the quarter ring and the full donut.
     func toggleFull() {
         guard isOpen else { return }
-        if !isAnimated {
-            let crossFade = CATransition()
-            crossFade.duration = 0.2
-            panel.contentView?.layer?.add(crossFade, forKey: nil)
-        }
+        if !isAnimated { crossFade() }
         isFull.toggle()
         lastToggle = .now
         pointerHasArrived = false
@@ -146,6 +162,13 @@ final class Donut {
         stay()
         // Back in the corner, the donut is no longer under the pointer. Give the user a moment to follow it there.
         if !isFull, !panel.takesKeyboard { leave(after: .seconds(1.5)) }
+        drawThumbnails()
+    }
+
+    private func crossFade() {
+        let crossFade = CATransition()
+        crossFade.duration = 0.2
+        panel.contentView?.layer?.add(crossFade, forKey: nil)
     }
 
     private func leave(after delay: Duration) {
@@ -161,6 +184,19 @@ final class Donut {
         leaving = nil
     }
 
+    /// What the donut is made of, apart from the files of an open folder.
+    private struct Plan {
+        var arcs: [[String]] = []
+        var rings: [[String]] = []
+        var actions: [QuickAction] = []
+        var metrics = Metrics(diagonal: 16)
+        var space = CGSize.zero
+        var inset = CGSize.zero
+        /// How many places there are around it.
+        var quarterPlaces: Int { DonutLayout.quarterCapacity(arcs.count, metrics) }
+        var fullPlaces: Int { DonutLayout.filesCapacity(around: rings, hasActions: !actions.isEmpty, metrics: metrics) }
+    }
+
     private func prepare(for screen: NSScreen) {
         let contents = contents()
         usage.seed(contents.apps)
@@ -172,24 +208,143 @@ final class Donut {
         let arcs = DockContents.arcs(ranked: ranked, capacities: DonutLayout.quarterCapacities(metrics))
         let rings = contents.rings(of: metrics.perRing)
         let menuBar = corner.isBottom ? 0 : screen.frame.maxY - screen.visibleFrame.maxY
-        quarter = .quarter(arcs.map { $0.map(\.id) }, corner: corner, metrics: metrics)
-        full = .full(rings.map { $0.map(\.id) }, corner: corner, metrics: metrics, space: screen.frame.size,
-                     inset: CGSize(width: 0, height: menuBar))
+        plan = Plan(arcs: arcs.map { $0.map(\.id) }, rings: rings.map { $0.map(\.id) }, actions: actions(), metrics: metrics,
+                    space: screen.frame.size, inset: CGSize(width: 0, height: menuBar))
+        (folder, firstFile, pictured) = (nil, 0, [])
+        arrange()
 
         items = Dictionary((contents.pinned + contents.others + arcs.joined()).map { ($0.id, $0) }) { first, _ in first }
         icons = items.mapValues(\.icon)
         badges.refresh()
 
-        // Room for the donut, plus the names of the apps around its edge.
-        let side = max(quarter.reach, full.reach) + 90
+        // Room for the donut with a folder open, plus the names around its edge.
+        let widest = [layouts(quarterFiles: ["file"], fullFiles: ["file"]), (quarter, full)].flatMap { [$0.0.reach, $0.1.reach] }.max() ?? 0
+        let side = widest + 90
         screenCorner = corner.point(in: screen.frame)
         panel.setFrame(CGRect(x: corner.isLeft ? screenCorner.x : screenCorner.x - side,
                               y: corner.isBottom ? screenCorner.y : screenCorner.y - side, width: side, height: side), display: false)
     }
 
+    private func layouts(quarterFiles: [String], fullFiles: [String]) -> (quarter: DonutLayout, full: DonutLayout) {
+        (.quarter(plan.arcs + (quarterFiles.isEmpty ? [] : [quarterFiles]), actions: plan.actions, corner: corner, metrics: plan.metrics),
+         .full(plan.rings, files: fullFiles, actions: plan.actions, corner: corner, metrics: plan.metrics, space: plan.space, inset: plan.inset))
+    }
+
+    /// Puts everything in its place.
+    private func arrange() {
+        func files(_ places: Int) -> [String] { folder?.shown(from: firstFile, places: places).map(\.id) ?? [] }
+        (quarter, full) = layouts(quarterFiles: files(plan.quarterPlaces), fullFiles: files(plan.fullPlaces))
+    }
+
+    // MARK: Folders
+
+    /// Opens a folder around the donut, or closes it if it's open, like the Dock.
+    private func toggle(_ item: DockItem) {
+        if folder?.item.url == item.url { return show(nil) }
+        stopReading()
+        // macOS may ask the user whether DonutDock may look inside, and the donut shouldn't be in the way of that.
+        panel.level = .floating
+        let start = ContinuousClock.now
+        reading = Task { [weak self, read] in
+            let folder = try? await read(item)
+            // The answer was a click outside the donut, so that has closed it. It would close again as soon as the app that was in
+            // use is back in front.
+            let hasAnswered = self?.isOpen == false && start.duration(to: .now) > .seconds(1)
+            if hasAnswered { try? await Task.sleep(for: .milliseconds(400)) }
+            guard !Task.isCancelled, let self, isOpen || hasAnswered else { return }
+            stopReading()
+            if let folder {
+                if hasAnswered { reopen() }
+                show(folder)
+            } else {  // the Finder may look inside
+                launch(item)
+                picked = .item(item.id)
+                close()
+            }
+        }
+    }
+
+    /// As it was, but without the pointer, which is elsewhere. It stays until that has been here.
+    private func reopen() {
+        guard let screen else { return }
+        let wasFull = isFull
+        open(in: corner, of: screen, keyboard: panel.takesKeyboard)
+        if wasFull { toggleFull() }
+        pointerHasArrived = false
+        if !panel.takesKeyboard { select(nil) }
+    }
+
+    private func stopReading() {
+        reading?.cancel()
+        reading = nil
+        panel.level = .popUpMenu
+    }
+
+    private func show(_ folder: Folder?) {
+        if let folder {
+            for item in [folder.finder] + folder.files { items[item.id] = item }
+            icons[folder.finder.id] = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.finder").map { NSWorkspace.shared.icon(forFile: $0.path) }
+        }
+        if !isAnimated { crossFade() }
+        firstFile = 0
+        withAnimation(isAnimated ? .roll : nil) {
+            self.folder = folder
+            addIcons()
+            arrange()
+        }
+        if panel.takesKeyboard {
+            select(folder.map { folder in .item(folder.shown(from: 0, places: 2)[0].id) } ?? selection)
+        } else if isFull {
+            // It has moved over to make room, or back, so something else is under the pointer now. Nothing is selected until that moves.
+            pointerHasArrived = false
+            select(nil)
+        } else if pointerHasArrived {
+            pointerMoved(to: pointer)
+        }
+        drawThumbnails()
+    }
+
+    /// Goes to the files further on, or back if it's negative.
+    func scroll(by files: Int) {
+        guard isOpen, let folder, !isShowingMenu else { return }
+        let first = min(max(firstFile + files, 0), folder.furthest(places: isFull ? plan.fullPlaces : plan.quarterPlaces))
+        guard first != firstFile else { return }
+        firstFile = first
+        withAnimation(isAnimated ? .spring(duration: 0.25, bounce: 0) : nil) {
+            addIcons()
+            arrange()
+        }
+        if pointerHasArrived { pointerMoved(to: pointer) }  // there's another file under it now
+        drawThumbnails()
+    }
+
+    private var shownFiles: [DockItem] { folder?.shown(from: firstFile, places: max(plan.quarterPlaces, plan.fullPlaces)).dropLast() ?? [] }
+
+    private func addIcons() {
+        for file in shownFiles where icons[file.id] == nil { icons[file.id] = file.icon }
+    }
+
+    /// The icons are there from the start, and these take their place as soon as they're ready.
+    private func drawThumbnails() {
+        let size = plan.metrics.icon * (1 + DonutView.magnification), scale = panel.backingScaleFactor
+        for file in shownFiles where pictured.insert(file.id).inserted {
+            Task { [weak self] in
+                guard let thumbnail = await file.thumbnail(size: size, scale: scale), let self, items[file.id] == file else { return }
+                icons[file.id] = thumbnail
+            }
+        }
+    }
+
+    /// If it's one from the open folder. Those can be dragged out.
+    var selectedFile: (url: URL, image: NSImage?)? {
+        guard isOpen, case .item(let id) = selection, let folder, id != folder.finder.id, let file = folder.files.first(where: { $0.id == id }) else { return nil }
+        return (file.url, icons[id])
+    }
+
     // MARK: Pointer and keyboard
 
     func pointerMoved(to location: CGPoint) {
+        pointer = location
         guard isOpen, !isShowingMenu else { return }
         let point = CGPoint(x: location.x - screenCorner.x, y: location.y - screenCorner.y)
         let target = layout.target(at: point)
@@ -246,9 +401,21 @@ final class Donut {
         switch target {
         case .arrow: toggleFull()
         case .item(let id):
-            if let item = items[id] { if item.kind == .donutDock { showSettings() } else { launch(item) } }
-            picked = id
+            guard let item = items[id] else { return }
+            switch item.kind {
+            case .folder: return toggle(item)
+            case .donutDock: showSettings()
+            case .app, .file, .trash: launch(item)
+            }
+            picked = target
             close()
+        case .action(.downloads):
+            // The same as in the Dock, if it's there, so it's sorted the same.
+            toggle(items.values.first { $0.url.standardizedFileURL == downloads.url.standardizedFileURL } ?? downloads)
+        case .action(let action):
+            picked = target
+            close()
+            if action.needsPermission { guideToPermission() } else { run(action) }
         }
     }
 
@@ -286,7 +453,7 @@ final class Donut {
             }
         }
 
-        let size = layout.metrics.icon * (1 + DonutView.magnification)
+        let size = layout.size(of: selection) * (1 + DonutView.magnification)
         let icon = CGRect(x: screenCorner.x + middle.x - size / 2, y: screenCorner.y + middle.y - size / 2, width: size, height: size)
         let place = corner.place(menu: menu.sizeWhenOpen, from: icon, in: screen.visibleFrame)
         // AppKit wants to know where the first item goes, which is below the menu's margin. An empty menu is nothing but margins.
@@ -363,8 +530,22 @@ class GlassPanel: NSPanel {
     @objc(_hasActiveAppearance) private func hasActiveAppearance() -> Bool { true }
 }
 
+/// A file on its way out of the donut. This outlives the donut's own views, which are gone soon after it starts.
+private final class FileDrag: NSObject, NSDraggingSource {
+    static var current: FileDrag?
+
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        [.copy, .move, .link, .generic]
+    }
+
+    func draggingSession(_ session: NSDraggingSession, endedAt point: NSPoint, operation: NSDragOperation) { Self.current = nil }
+}
+
 private final class DonutHostingView: NSHostingView<DonutView> {
     private var donut: Donut { rootView.donut }
+    /// What a drag would take along, and the click it starts with.
+    private var draggable: (file: URL, image: NSImage?, start: NSEvent)?
+    private var scrolled: CGFloat = 0
 
     // The donut works out what's under the pointer itself, so everything comes here.
     override func hitTest(_ point: NSPoint) -> NSView? { frame.contains(point) ? self : nil }
@@ -378,12 +559,41 @@ private final class DonutHostingView: NSHostingView<DonutView> {
     }
 
     override func mouseMoved(with event: NSEvent) { donut.pointerMoved(to: event.screenLocation) }
-    override func mouseDragged(with event: NSEvent) { donut.pointerMoved(to: event.screenLocation) }
-    override func mouseUp(with event: NSEvent) { donut.pointerReleased() }
+    override func mouseUp(with event: NSEvent) {
+        draggable = nil
+        donut.pointerReleased()
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let (file, image, start) = draggable else { return donut.pointerMoved(to: event.screenLocation) }
+        guard hypot(event.locationInWindow.x - start.locationInWindow.x, event.locationInWindow.y - start.locationInWindow.y) > 4 else { return }
+        draggable = nil
+        let item = NSDraggingItem(pasteboardWriter: file as NSURL)
+        let point = convert(start.locationInWindow, from: nil), size = donut.layout.metrics.icon
+        item.setDraggingFrame(CGRect(x: point.x - size / 2, y: point.y - size / 2, width: size, height: size), contents: image)
+        FileDrag.current = FileDrag()
+        beginDraggingSession(with: [item], event: start, source: FileDrag.current!)
+        donut.close()  // it would be in the way
+    }
 
     override func mouseDown(with event: NSEvent) {
         donut.pointerMoved(to: event.screenLocation)
-        if event.modifierFlags.contains(.control) { donut.showMenu(in: self) } else { donut.pointerPressed() }
+        if event.modifierFlags.contains(.control) {
+            donut.showMenu(in: self)
+        } else if event.clickCount == 1 {  // the first click may have put something else here
+            draggable = donut.selectedFile.map { ($0.url, $0.image, event) }
+            donut.pointerPressed()
+        }
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        if event.phase == .began { scrolled = 0 }
+        // Either way will do on a ring. A notch of a wheel is a file, and so is a bit of a swipe.
+        let delta = abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX) ? event.scrollingDeltaY : event.scrollingDeltaX
+        scrolled -= event.hasPreciseScrollingDeltas ? delta / 24 : delta.sign == .minus ? -1 : delta == 0 ? 0 : 1
+        let files = Int(scrolled)
+        scrolled -= CGFloat(files)
+        if files != 0 { donut.scroll(by: files) }
     }
 
     override func rightMouseDown(with event: NSEvent) {

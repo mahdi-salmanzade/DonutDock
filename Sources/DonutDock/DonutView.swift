@@ -15,6 +15,7 @@ struct DonutView: View {
                 glass(on: canvas)
                 items(of: donut.quarter, on: canvas)
                 items(of: donut.full, on: canvas)
+                buttons(on: canvas)
                 arrow(on: canvas)
                 label(on: canvas)
             }
@@ -30,10 +31,12 @@ struct DonutView: View {
     private func glass(on canvas: Canvas) -> some View {
         let layout = donut.layout, center = canvas.place(layout.center)
         let size = isTucked ? (donut.isFull ? 0.9 : 0.25) : 1
-        // The quarter ring and the full donut may have different numbers of rings. The extra ones have no width until they're needed.
+        // The quarter ring and the full donut may have different numbers of rings, and an open folder adds one. The extra ones have no
+        // width until they're needed.
+        let rings = max(donut.quarter.radii.count, donut.full.radii.count) + (donut.folder == nil ? 1 : 0)
         return GlassGroup {
             ZStack {
-                ForEach(0..<max(donut.quarter.radii.count, donut.full.radii.count), id: \.self) { ring in
+                ForEach(0..<rings, id: \.self) { ring in
                     let band = ring < layout.radii.count ? layout.metrics.band : 0
                     Color.clear.glass(in: Ring(center: center, radius: layout.radius(of: ring) * size, band: band * size))
                         .moves(with: donut, opening: .grow.delay(Double(ring) * 0.04))
@@ -53,7 +56,7 @@ struct DonutView: View {
         ForEach(layout.radii.indices, id: \.self) { ring in
             let slots = layout.slots.filter { $0.ring == ring }
             ForEach(Array(slots.enumerated()), id: \.element.id) { index, slot in
-                let isPicked = donut.picked == slot.id && layout == donut.layout
+                let isPicked = donut.picked == .item(slot.id) && layout == donut.layout
                 let isShown = layout == donut.layout && (!isTucked || isPicked)
                 // One after the other, so they come out like a hand of cards, or go around with the donut as it rolls.
                 let turn = Double(index) / Double(slots.count)
@@ -68,6 +71,7 @@ struct DonutView: View {
                     .modifier(place)
                     .moves(with: donut, opening: opening)
                     .zIndex(layout == donut.layout ? layout.swell(of: slot, near: donut.spot) : 0)
+                    .transition(arrival(at: canvas.place(layout.position(of: slot)), after: turn, on: canvas))
                     .accessibilityHidden(!isShown)
 
                 if index > 0, layout == donut.full, donut.items[slot.id]?.startsGroup == true {
@@ -79,6 +83,13 @@ struct DonutView: View {
                 }
             }
         }
+    }
+
+    /// How the files of a folder come and go: one after the other, but all at once when it closes.
+    private func arrival(at point: CGPoint, after turn: Double, on canvas: Canvas) -> AnyTransition {
+        guard donut.isAnimated else { return .identity }  // the whole donut fades from one to the other
+        return .asymmetric(insertion: .scale(scale: 0.3, anchor: canvas.anchor(point)).combined(with: .opacity).animation(.pop.delay(0.05 + turn * 0.15)),
+                           removal: .opacity.animation(.easeOut(duration: 0.12)))
     }
 
     /// Where an item is, or where it waits while it's not shown.
@@ -106,9 +117,7 @@ struct DonutView: View {
         let isPressed = isSelected && donut.isPressed
         let swell = layout == donut.layout ? layout.swell(of: slot, near: donut.spot) : 0
         let scale = 1 + (donut.isAnimated ? swell * Self.magnification : isSelected ? 0.15 : 0)
-        return Image(nsImage: donut.icons[slot.id] ?? NSImage())
-            .resizable()
-            .interpolation(.high)
+        return Icon(donut: donut, id: slot.id)
             .frame(width: size, height: size)
             .brightness(isPressed ? -0.2 : 0)
             .overlay(alignment: .topTrailing) {
@@ -141,7 +150,38 @@ struct DonutView: View {
             .accessibilityHidden(true)
     }
 
-    // MARK: Arrow and name
+    // MARK: Buttons, arrow and name
+
+    /// The quick actions. They're there in the quarter ring and in the full donut, so they go along when it rolls.
+    private func buttons(on canvas: Canvas) -> some View {
+        let layout = donut.layout
+        let actions = QuickAction.allCases.filter { layout.buttons.angles[$0] != nil }
+        return ForEach(Array(actions.enumerated()), id: \.element) { index, action in
+            let isSelected = donut.selection == .action(action), isPicked = donut.picked == .action(action)
+            let isInCorner = isTucked && !isPicked
+            let swell = !isSelected ? 1 : donut.isPressed ? 1.08 : donut.isAnimated ? 1.22 : 1.12
+            let size = layout.metrics.button
+            let radius = layout.buttons.radius * (isInCorner ? (donut.isFull ? 0.8 : 0.25) : 1)
+            let opening = Animation.grow.delay(Double(index) * 0.03)
+            Image(systemName: action == .downloads && donut.isShowingDownloads ? "xmark" : action.symbol)
+                .font(.system(size: size * 0.44, weight: .semibold))
+                .foregroundStyle(.primary)
+                .contentTransition(donut.isAnimated ? .symbolEffect(.replace) : .identity)
+                .frame(width: size, height: size)
+                .glass(in: .circle)
+                .scaleEffect(swell)
+                .scaleEffect(isInCorner ? 0.3 : isPicked && isTucked ? 1.5 : 1)
+                .opacity(isInCorner ? 0 : 1)
+                .moves(with: donut, opening: opening, closing: isPicked ? .pop : .shrink)
+                .modifier(OnRing(center: canvas.place(layout.center), radius: radius, angle: layout.buttons.angles[action] ?? 0))
+                .moves(with: donut, opening: opening)
+                .accessibilityElement()
+                .accessibilityLabel(action.name)
+                .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+                .accessibilityAction { donut.choose(.action(action)) }
+        }
+    }
+
 
     private func arrow(on canvas: Canvas) -> some View {
         let isSelected = donut.selection == .arrow
@@ -171,22 +211,31 @@ struct DonutView: View {
             .moves(with: donut, opening: .grow)
     }
 
+    /// Nil for the arrow, which speaks for itself.
+    private func name(of target: DonutLayout.Target) -> String? {
+        switch target {
+        case .arrow: nil
+        case .item(let id): donut.items[id]?.name
+        case .action(let action): action.name
+        }
+    }
+
     /// The name of the selected item, above it like in the Dock. In the top corners there's more room below. It makes way for the menu.
     @ViewBuilder private func label(on canvas: Canvas) -> some View {
         let layout = donut.layout
-        if case .item(let id) = donut.selection, let slot = layout.slots.first(where: { $0.id == id }), let item = donut.items[id] {
-            let icon = canvas.place(layout.position(of: slot))
-            let distance = layout.metrics.icon * 0.65 + 20
+        if let selection = donut.selection, let name = name(of: selection), let place = layout.position(of: selection) {
+            let icon = canvas.place(place)
+            let distance = layout.size(of: selection) * 0.65 + 20
             let point = CGPoint(x: icon.x, y: donut.corner.isBottom ? icon.y - distance : icon.y + distance)
             KeptInside(point: point) {
-                Text(item.name)
+                Text(name.shortened(to: 60))
                     .font(.system(size: 13, weight: .medium))
                     .lineLimit(1)
                     .fixedSize()
                     .padding(.horizontal, 11)
                     .padding(.vertical, 5)
                     .glass(in: .capsule)
-                    .animation(nil, value: id)  // it slides from item to item, but has to fit the new name from the start
+                    .animation(nil, value: selection)  // it slides from item to item, but has to fit the new name from the start
             }
             .opacity(isTucked || donut.isShowingMenu ? 0 : 1)
             .animation(.shrink, value: donut.isOpen)
@@ -195,6 +244,17 @@ struct DonutView: View {
             .zIndex(2)  // over the icons, and it has to be set for the bubble to stay there while it disappears
             .accessibilityHidden(true)
         }
+    }
+}
+
+/// An app's icon, or a picture of what's in a file, which needn't be square. It's a view of its own so that only this is drawn again
+/// when a picture comes in.
+private struct Icon: View {
+    let donut: Donut
+    let id: String
+
+    var body: some View {
+        Image(nsImage: donut.icons[id] ?? NSImage()).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
     }
 }
 

@@ -8,11 +8,14 @@
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundleIconName</key><string>AppIcon</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>1.2.2</string>
-	<key>CFBundleVersion</key><string>19</string>
+	<key>CFBundleShortVersionString</key><string>1.3.0</string>
+	<key>CFBundleVersion</key><string>20</string>
 	<key>LSMinimumSystemVersion</key><string>15.0</string>
 	<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 	<key>LSUIElement</key><true/>
+	<key>NSDownloadsFolderUsageDescription</key><string>So the donut can show the latest files in it when you click Downloads.</string>
+	<key>NSDesktopFolderUsageDescription</key><string>So the donut can show what’s in a folder of yours when you click it.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>So the donut can show what’s in a folder of yours when you click it.</string>
 	<key>NSAppleEventsUsageDescription</key><string>So you can open and empty the Trash from the donut. DonutDock asks the Finder for nothing else.</string>
 </dict>
 </plist>

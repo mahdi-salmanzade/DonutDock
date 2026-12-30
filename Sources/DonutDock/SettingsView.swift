@@ -125,6 +125,7 @@ struct SettingsView: View {
             row("Keyboard shortcut", detail: "Opens the donut too. Use the arrow keys and Return, and Tab for the whole Dock.") {
                 ShortcutRecorder(shortcut: $preferences.shortcut)
             }
+            QuickActionPicker(preferences: preferences)
             row("Hide the Dock", detail: "It comes back when you quit DonutDock.") {
                 Toggle("Hide the Dock", isOn: $preferences.hidesDock)
             }
@@ -145,7 +146,7 @@ struct SettingsView: View {
     }
 
     private var permissionNotice: some View {
-        notice("DonutDock needs your OK to resize other apps’ windows, and to list them when you right-click an app.",
+        notice("DonutDock needs your OK to resize other apps’ windows, to list them when you right-click an app, and to open Spotlight.",
                button: "Allow in System Settings…", color: .yellow) { guide.start() }
     }
 
@@ -217,6 +218,49 @@ struct SettingsView: View {
         }
         .font(.caption)
         .foregroundStyle(.secondary)
+    }
+}
+
+/// All the quick actions there are. Click one to put it in the donut, or to take it out.
+private struct QuickActionPicker: View {
+    let preferences: Preferences
+
+    var body: some View {
+        let chosen = preferences.quickActions, isFull = chosen.count >= QuickAction.most
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Quick actions")
+                Text(isFull ? "There’s room for \(QuickAction.most). Click one to take it out." : "Buttons around the arrow. Pick up to \(QuickAction.most).")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0, alignment: .top), count: 5), spacing: 10) {
+                ForEach(QuickAction.allCases) { action in
+                    let isChosen = chosen.contains(action)
+                    Button { preferences.toggle(action) } label: { label(for: action, isChosen: isChosen) }
+                        .buttonStyle(.plain)
+                        .disabled(isFull && !isChosen)
+                        .accessibilityLabel(action.name)
+                        .accessibilityAddTraits(isChosen ? .isSelected : [])
+                }
+            }
+        }
+    }
+
+    private func label(for action: QuickAction, isChosen: Bool) -> some View {
+        VStack(spacing: 5) {
+            Image(systemName: action.symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(isChosen ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .frame(width: 38, height: 38)
+                .background(isChosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary), in: .circle)
+            Text(action.name)
+                .font(.caption2)
+                .foregroundStyle(isChosen ? .primary : .secondary)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(.rect)
     }
 }
 

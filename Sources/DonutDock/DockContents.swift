@@ -2,7 +2,7 @@ import AppKit
 
 /// Something in the Dock.
 nonisolated struct DockItem: Identifiable, Equatable {
-    enum Kind { case app, file, trash, donutDock }
+    enum Kind: Equatable { case app, file, folder(Folder.Order), trash, donutDock }
 
     /// The bundle identifier for apps, otherwise the path.
     let id: String
@@ -40,7 +40,9 @@ nonisolated extension DockItem {
         } else {
             guard !url.isFileURL || FileManager.default.fileExists(atPath: url.path) else { return nil }
             let label = (data["file-label"] ?? data["label"]) as? String
-            self.init(id: url.absoluteString, name: url.isFileURL ? Self.name(of: url) : label ?? string, url: url, kind: .file)
+            let order = (data["arrangement"] as? Int).flatMap(Folder.Order.init) ?? .dateAdded
+            self.init(id: url.absoluteString, name: url.isFileURL ? Self.name(of: url) : label ?? string, url: url,
+                      kind: tile["tile-type"] as? String == "directory-tile" ? .folder(order) : .file)
         }
     }
 

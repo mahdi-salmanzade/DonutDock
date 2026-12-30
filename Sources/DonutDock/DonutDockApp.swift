@@ -38,7 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let usage = Usage()
     let windows = WindowFitter()
     private(set) lazy var guide = PermissionGuide(windows: windows) { [preferences] in preferences.animates }
-    private lazy var donut = Donut(usage: usage, badges: Badges()) { [preferences] in preferences.animates }
+    private lazy var donut = Donut(usage: usage, badges: Badges(), actions: { [preferences] in preferences.quickActions }) { [preferences] in preferences.animates }
     private lazy var trigger = CornerTrigger { [weak self] in self?.donut.open(in: $0, of: $1) }
     private var pointer: PointerWatcher?
     private var hotKey: HotKey?
@@ -75,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         preferences.changed = { [weak self] in self?.apply() }
         apply()
         donut.warmUp()
+        _ = SystemFunctions.canPressKeys  // for the log, in case someone says that Spotlight won't open
         if !preferences.isSetUp { showSettings() }
     }
 

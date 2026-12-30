@@ -62,6 +62,77 @@ func fullDonutIsEntirelyOnScreen(corner: Corner) {
     }
 }
 
+/// With a folder open around it, and with buttons in the hole.
+@Test(arguments: Corner.allCases)
+func thereIsRoomForFilesToo(corner: Corner) {
+    for (metrics, space) in [(big, screen), (small, smallScreen)] {
+        for count in [1, 8, 23, 40, 62] {
+            let rings = stride(from: 0, to: count, by: metrics.perRing).map { ids($0..<min($0 + metrics.perRing, count)) }
+            let places = DonutLayout.filesCapacity(around: rings, hasActions: true, metrics: metrics)
+            #expect(places >= 18)
+            for files in [1, 5, places] {
+                let layout = DonutLayout.full(rings, files: ids(100..<100 + files), actions: QuickAction.standard, corner: corner, metrics: metrics,
+                                              space: space, inset: CGSize(width: 0, height: 37))
+                #expect(layout.slots.count == count + files && layout.radii.count == rings.count + 1)
+                #expect(closest(layout) >= layout.metrics.icon * 1.18)
+                let x = layout.center.x * corner.inward.dx, y = layout.center.y * corner.inward.dy
+                #expect(x - layout.outerRadius >= 15 && x + layout.outerRadius <= space.width)
+                #expect(y - layout.outerRadius >= 37 + 15 && y + layout.outerRadius <= space.height)
+                for slot in layout.slots { #expect(layout.target(at: layout.position(of: slot)) == .item(slot.id)) }
+            }
+        }
+    }
+}
+
+@Test func aFewFilesStayTogether() {
+    let layout = DonutLayout.full([ids(0..<14)], files: ids(100..<103), corner: .bottomLeft, metrics: big, space: screen)
+    let files = layout.slots.filter { $0.ring == 1 }
+    #expect(abs(files[0].angle - .pi / 2) < 0.001, "from the top")
+    #expect(files[0].angle - files[2].angle < 0.8)
+}
+
+@Test(arguments: 1...3, [big, small])
+func theQuarterHasRoomForFilesAsWell(arcs: Int, metrics: Metrics) {
+    let capacities = DonutLayout.quarterCapacities(metrics), files = DonutLayout.quarterCapacity(arcs, metrics)
+    #expect(files >= 6)
+    let apps = (0..<arcs).map { arc in ids(arc * 100..<arc * 100 + capacities[arc]) }
+    let layout = DonutLayout.quarter(apps + [ids(900..<900 + files)], corner: .bottomLeft, metrics: metrics)
+    #expect(closest(layout) >= metrics.icon * 1.18)
+    for slot in layout.slots {
+        let point = layout.position(of: slot)
+        #expect(point.x >= metrics.icon * 0.7 && point.y >= metrics.icon * 0.7)
+        #expect(layout.target(at: point) == .item(slot.id))
+    }
+    // The apps are where they were.
+    let before = DonutLayout.quarter(apps, corner: .bottomLeft, metrics: metrics)
+    #expect(layout.slots.prefix(before.slots.count) == before.slots[...])
+}
+
+@Test(arguments: Corner.allCases, 0...QuickAction.most)
+func buttonsFitInTheHole(corner: Corner, count: Int) throws {
+    let actions = Array(QuickAction.allCases.prefix(count))
+    for metrics in [big, small] {
+        let quarter = DonutLayout.quarter([ids(0..<4), ids(4..<10)], actions: actions, corner: corner, metrics: metrics)
+        for layout in [quarter,
+                       .full([ids(0..<metrics.perRing), ids(20..<26)], actions: actions, corner: corner, metrics: metrics, space: smallScreen),
+                       .full([ids(0..<metrics.perRing)], actions: actions, corner: corner, metrics: metrics, space: smallScreen)] {
+            #expect(layout.target(at: layout.center) == .arrow && layout.target(at: layout.arrow) == .arrow)
+            let size = layout.metrics.button * 1.22  // under the pointer
+            let points = try actions.map { try #require(layout.position(of: .action($0))) }
+            for (action, point) in zip(actions, points) {
+                #expect(layout.target(at: point) == .action(action))
+                let distance = hypot(point.x - layout.center.x, point.y - layout.center.y)
+                #expect(distance - size / 2 > layout.hub, "clear of the arrow")
+                #expect(distance + size / 2 < layout.radii[0] - layout.metrics.band / 2, "clear of the glass")
+                if layout == quarter {
+                    #expect(point.x * corner.inward.dx > size / 2 && point.y * corner.inward.dy > size / 2, "on the screen")
+                }
+                for other in points where other != point { #expect(hypot(point.x - other.x, point.y - other.y) > layout.metrics.button * 1.11) }
+            }
+        }
+    }
+}
+
 @Test func fullDonutRunsClockwiseFromTheTop() throws {
     let layout = DonutLayout.full([ids(0..<4)], corner: .bottomLeft, metrics: big, space: screen)
     let points = layout.slots.map(layout.position(of:))
@@ -95,8 +166,12 @@ func pointingAtAnIconFindsIt(corner: Corner) {
     #expect(layout.target(at: CGPoint(x: layout.radii[1], y: 0)) == .item("9"))
 }
 
-@Test func arrowKeysReachEverything() {
-    let layout = DonutLayout.full([ids(0..<14), ids(14..<23)], corner: .bottomLeft, metrics: big, space: screen)
+@Test(arguments: [
+    DonutLayout.full([ids(0..<14), ids(14..<23)], corner: .bottomLeft, metrics: big, space: screen),
+    .full([ids(0..<14), ids(14..<23)], files: ids(100..<130), actions: Array(QuickAction.allCases.prefix(4)), corner: .bottomLeft, metrics: big, space: screen),
+    .quarter([ids(0..<4), ids(4..<10), ids(100..<108)], actions: QuickAction.standard, corner: .bottomLeft, metrics: big),
+])
+func arrowKeysReachEverything(layout: DonutLayout) {
     let directions = [CGVector(dx: 1, dy: 0), CGVector(dx: -1, dy: 0), CGVector(dx: 0, dy: 1), CGVector(dx: 0, dy: -1)]
     var seen: Set<DonutLayout.Target> = [.item("0")], queue = Array(seen)
     while let target = queue.popLast() {
@@ -104,7 +179,7 @@ func pointingAtAnIconFindsIt(corner: Corner) {
             if let next = layout.next(from: target, toward: direction), seen.insert(next).inserted { queue.append(next) }
         }
     }
-    #expect(seen.count == 24)
+    #expect(seen.count == 1 + layout.buttons.angles.count + layout.slots.count)
 }
 
 @Test func iconsSwellNearThePointer() throws {

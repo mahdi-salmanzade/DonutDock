@@ -11,6 +11,8 @@ final class Preferences {
     var corner: Corner { didSet { save(corner.rawValue, "corner") } }
     /// Keys that open it too.
     var shortcut: Shortcut? { didSet { save(shortcut.flatMap { try? JSONEncoder().encode($0) }, "shortcut") } }
+    /// The buttons in the hole of the donut.
+    var quickActions: [QuickAction] { didSet { save(quickActions.map(\.rawValue), "quickActions") } }
     /// Whether windows get the space the Dock leaves behind.
     var fillsScreen: Bool { didSet { save(fillsScreen, "fillsScreen") } }
     var wantsAnimations: Bool { didSet { save(wantsAnimations, "animates") } }
@@ -28,8 +30,16 @@ final class Preferences {
         hidesDock = defaults.object(forKey: "hidesDock") as? Bool ?? true
         corner = defaults.string(forKey: "corner").flatMap(Corner.init) ?? .bottomLeft
         shortcut = defaults.data(forKey: "shortcut").flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) }
+        quickActions = defaults.stringArray(forKey: "quickActions")?.compactMap(QuickAction.init) ?? QuickAction.standard
         fillsScreen = defaults.object(forKey: "fillsScreen") as? Bool ?? true
         wantsAnimations = defaults.object(forKey: "animates") as? Bool ?? true
+    }
+
+    /// They keep the order they have in the settings.
+    func toggle(_ action: QuickAction) {
+        let isOn = !quickActions.contains(action)
+        guard !isOn || quickActions.count < QuickAction.most else { return }
+        quickActions = QuickAction.allCases.filter { $0 == action ? isOn : quickActions.contains($0) }
     }
 
     private func save(_ value: Any?, _ key: String) {
