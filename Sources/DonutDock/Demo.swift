@@ -32,7 +32,7 @@ final class Demo {
         self.folder = folder
         self.options = options
         corner = options.compactMap(Corner.init).first ?? .bottomLeft
-        let size = options.contains("files") ? CGSize(width: 900, height: 880) : CGSize(width: 760, height: 640)
+        let size = CGSize(width: 760, height: 640)
         area = CGRect(x: corner.isLeft ? screen.frame.minX : screen.frame.maxX - size.width,
                       y: corner.isBottom ? screen.frame.minY : screen.frame.maxY - size.height, width: size.width, height: size.height)
         try? FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)

@@ -62,50 +62,47 @@ func fullDonutIsEntirelyOnScreen(corner: Corner) {
     }
 }
 
-/// With a folder open around it, and with buttons in the hole.
+/// With a folder open, which leaves everything but the icons as it is.
 @Test(arguments: Corner.allCases)
-func thereIsRoomForFilesToo(corner: Corner) {
+func filesTakeThePlaceOfTheApps(corner: Corner) {
     for (metrics, space) in [(big, screen), (small, smallScreen)] {
         for count in [1, 8, 23, 40, 62] {
             let rings = stride(from: 0, to: count, by: metrics.perRing).map { ids($0..<min($0 + metrics.perRing, count)) }
-            let places = DonutLayout.filesCapacity(around: rings, hasActions: true, metrics: metrics)
-            #expect(places >= 18)
-            for files in [1, 5, places] {
-                let layout = DonutLayout.full(rings, files: ids(100..<100 + files), actions: QuickAction.standard, corner: corner, metrics: metrics,
-                                              space: space, inset: CGSize(width: 0, height: 37))
-                #expect(layout.slots.count == count + files && layout.radii.count == rings.count + 1)
-                #expect(closest(layout) >= layout.metrics.icon * 1.18)
-                let x = layout.center.x * corner.inward.dx, y = layout.center.y * corner.inward.dy
-                #expect(x - layout.outerRadius >= 15 && x + layout.outerRadius <= space.width)
-                #expect(y - layout.outerRadius >= 37 + 15 && y + layout.outerRadius <= space.height)
-                for slot in layout.slots { #expect(layout.target(at: layout.position(of: slot)) == .item(slot.id)) }
+            func layout(files: [String]) -> DonutLayout {
+                .full(rings, files: files, actions: QuickAction.standard, corner: corner, metrics: metrics, space: space, inset: CGSize(width: 0, height: 37))
+            }
+            let apps = layout(files: []), capacities = DonutLayout.fullCapacities(rings, hasActions: true, metrics: metrics)
+            #expect(zip(capacities, rings).allSatisfy { $0 >= $1.count }, "as many as there were apps, at least")
+            let places = capacities.reduce(0, +)
+            for count in [1, 5, places] {
+                let files = layout(files: ids(100..<100 + count))
+                #expect(files.slots.map(\.id).sorted() == ids(100..<100 + count).sorted())
+                #expect((files.center, files.hub) == (apps.center, apps.hub))
+                #expect((files.radii, files.metrics, files.buttons) == (apps.radii, apps.metrics, apps.buttons))
+                #expect(count == 1 || closest(files) >= files.metrics.icon * 1.18)
+                for slot in files.slots { #expect(files.target(at: files.position(of: slot)) == .item(slot.id)) }
             }
         }
     }
 }
 
-@Test func aFewFilesStayTogether() {
-    let layout = DonutLayout.full([ids(0..<14)], files: ids(100..<103), corner: .bottomLeft, metrics: big, space: screen)
-    let files = layout.slots.filter { $0.ring == 1 }
-    #expect(abs(files[0].angle - .pi / 2) < 0.001, "from the top")
-    #expect(files[0].angle - files[2].angle < 0.8)
+@Test func filesStartWhereTheAppsDo() {
+    let full = DonutLayout.full([ids(0..<14), ids(14..<23)], files: ids(100..<103), corner: .bottomLeft, metrics: big, space: screen)
+    #expect(full.slots.allSatisfy { $0.ring == 1 }, "the outermost first")
+    #expect(abs(full.slots[0].angle - .pi / 2) < 0.001, "from the top")
+    #expect(full.slots[0].angle - full.slots[2].angle < 1, "and next to each other")
+    #expect(DonutLayout.fill([4, 5, 6], with: ids(0..<7)) == [ids(0..<4), ids(4..<7), []])
 }
 
 @Test(arguments: 1...3, [big, small])
-func theQuarterHasRoomForFilesAsWell(arcs: Int, metrics: Metrics) {
-    let capacities = DonutLayout.quarterCapacities(metrics), files = DonutLayout.quarterCapacity(arcs, metrics)
-    #expect(files >= 6)
-    let apps = (0..<arcs).map { arc in ids(arc * 100..<arc * 100 + capacities[arc]) }
-    let layout = DonutLayout.quarter(apps + [ids(900..<900 + files)], corner: .bottomLeft, metrics: metrics)
-    #expect(closest(layout) >= metrics.icon * 1.18)
-    for slot in layout.slots {
-        let point = layout.position(of: slot)
-        #expect(point.x >= metrics.icon * 0.7 && point.y >= metrics.icon * 0.7)
-        #expect(layout.target(at: point) == .item(slot.id))
+func theQuarterStaysAsItIsForFiles(arcs: Int, metrics: Metrics) {
+    let capacities = Array(DonutLayout.quarterCapacities(metrics).prefix(arcs))
+    let apps = DonutLayout.quarter(capacities.map { ids(0..<$0 - 1) }, corner: .bottomLeft, metrics: metrics)
+    for count in [1, 3, capacities.reduce(0, +)] {
+        let files = DonutLayout.quarter(DonutLayout.fill(capacities, with: ids(100..<100 + count)), corner: .bottomLeft, metrics: metrics)
+        #expect(files.slots.count == count && files.radii == apps.radii)
+        for slot in files.slots { #expect(files.target(at: files.position(of: slot)) == .item(slot.id)) }
     }
-    // The apps are where they were.
-    let before = DonutLayout.quarter(apps, corner: .bottomLeft, metrics: metrics)
-    #expect(layout.slots.prefix(before.slots.count) == before.slots[...])
 }
 
 @Test(arguments: Corner.allCases, 0...QuickAction.most)
@@ -168,8 +165,8 @@ func pointingAtAnIconFindsIt(corner: Corner) {
 
 @Test(arguments: [
     DonutLayout.full([ids(0..<14), ids(14..<23)], corner: .bottomLeft, metrics: big, space: screen),
-    .full([ids(0..<14), ids(14..<23)], files: ids(100..<130), actions: Array(QuickAction.allCases.prefix(4)), corner: .bottomLeft, metrics: big, space: screen),
-    .quarter([ids(0..<4), ids(4..<10), ids(100..<108)], actions: QuickAction.standard, corner: .bottomLeft, metrics: big),
+    .full([ids(0..<14), ids(14..<23)], files: ids(0..<30), actions: Array(QuickAction.allCases.prefix(4)), corner: .bottomLeft, metrics: big, space: screen),
+    .quarter([ids(0..<4), ids(4..<10), []], actions: QuickAction.standard, corner: .bottomLeft, metrics: big),
 ])
 func arrowKeysReachEverything(layout: DonutLayout) {
     let directions = [CGVector(dx: 1, dy: 0), CGVector(dx: -1, dy: 0), CGVector(dx: 0, dy: 1), CGVector(dx: 0, dy: -1)]

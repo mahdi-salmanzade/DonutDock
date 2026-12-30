@@ -14,7 +14,7 @@ final class Donut {
     private(set) var items: [String: DockItem] = [:]
     private(set) var icons: [String: NSImage] = [:]
     let badges: Badges
-    /// The one that's open, with its files in a ring around the rest.
+    /// The one that's open, with its files in place of the apps.
     private(set) var folder: Folder?
 
     private(set) var selection: DonutLayout.Target?
@@ -27,8 +27,8 @@ final class Donut {
 
     var layout: DonutLayout { isFull ? full : quarter }
 
-    /// Whether choosing Downloads again closes it.
-    var isShowingDownloads: Bool { folder?.item.url.standardizedFileURL == downloads.url.standardizedFileURL }
+    /// The button that goes back to the apps while a folder is open: the first one, which is Downloads if the user has that.
+    var wayBack: QuickAction? { folder == nil ? nil : plan.actions.first ?? .downloads }
 
     @ObservationIgnored var downloads = DockItem.downloads
     @ObservationIgnored var read: (DockItem) async throws -> Folder = { try await Folder.read($0) }
@@ -184,7 +184,7 @@ final class Donut {
         leaving = nil
     }
 
-    /// What the donut is made of, apart from the files of an open folder.
+    /// What the donut is made of while no folder is open.
     private struct Plan {
         var arcs: [[String]] = []
         var rings: [[String]] = []
@@ -192,9 +192,9 @@ final class Donut {
         var metrics = Metrics(diagonal: 16)
         var space = CGSize.zero
         var inset = CGSize.zero
-        /// How many places there are around it.
-        var quarterPlaces: Int { DonutLayout.quarterCapacity(arcs.count, metrics) }
-        var fullPlaces: Int { DonutLayout.filesCapacity(around: rings, hasActions: !actions.isEmpty, metrics: metrics) }
+        /// How many files fit in each ring, in the order they're filled. The apps run the same way.
+        var quarterPlaces: [Int] { arcs.indices.map { DonutLayout.quarterCapacity($0, metrics) } }
+        var fullPlaces: [Int] { DonutLayout.fullCapacities(rings, hasActions: true, metrics: metrics) }
     }
 
     private func prepare(for screen: NSScreen) {
@@ -217,30 +217,36 @@ final class Donut {
         icons = items.mapValues(\.icon)
         badges.refresh()
 
-        // Room for the donut with a folder open, plus the names around its edge.
-        let widest = [layouts(quarterFiles: ["file"], fullFiles: ["file"]), (quarter, full)].flatMap { [$0.0.reach, $0.1.reach] }.max() ?? 0
-        let side = widest + 90
+        // Room for the donut with or without a folder open, plus the names around its edge.
+        let side = max(quarter.reach, full.reach, fullLayout(files: ["file"]).reach) + 90
         screenCorner = corner.point(in: screen.frame)
         panel.setFrame(CGRect(x: corner.isLeft ? screenCorner.x : screenCorner.x - side,
                               y: corner.isBottom ? screenCorner.y : screenCorner.y - side, width: side, height: side), display: false)
     }
 
-    private func layouts(quarterFiles: [String], fullFiles: [String]) -> (quarter: DonutLayout, full: DonutLayout) {
-        (.quarter(plan.arcs + (quarterFiles.isEmpty ? [] : [quarterFiles]), actions: plan.actions, corner: corner, metrics: plan.metrics),
-         .full(plan.rings, files: fullFiles, actions: plan.actions, corner: corner, metrics: plan.metrics, space: plan.space, inset: plan.inset))
+    /// Without quick actions, a folder makes the hole a little larger, for the button that closes it.
+    private func actions(files: [String]) -> [QuickAction] { files.isEmpty || !plan.actions.isEmpty ? plan.actions : [.downloads] }
+
+    private func quarterLayout(files: [String]) -> DonutLayout {
+        .quarter(files.isEmpty ? plan.arcs : DonutLayout.fill(plan.quarterPlaces, with: files), actions: actions(files: files),
+                 corner: corner, metrics: plan.metrics)
+    }
+
+    private func fullLayout(files: [String]) -> DonutLayout {
+        .full(plan.rings, files: files, actions: actions(files: files), corner: corner, metrics: plan.metrics, space: plan.space, inset: plan.inset)
     }
 
     /// Puts everything in its place.
     private func arrange() {
-        func files(_ places: Int) -> [String] { folder?.shown(from: firstFile, places: places).map(\.id) ?? [] }
-        (quarter, full) = layouts(quarterFiles: files(plan.quarterPlaces), fullFiles: files(plan.fullPlaces))
+        func files(_ places: [Int]) -> [String] { folder?.shown(from: firstFile, places: places.reduce(0, +)).map(\.id) ?? [] }
+        quarter = quarterLayout(files: files(plan.quarterPlaces))
+        full = fullLayout(files: files(plan.fullPlaces))
     }
 
     // MARK: Folders
 
-    /// Opens a folder around the donut, or closes it if it's open, like the Dock.
-    private func toggle(_ item: DockItem) {
-        if folder?.item.url == item.url { return show(nil) }
+    /// Shows what's in a folder in place of the apps.
+    private func open(_ item: DockItem) {
         stopReading()
         // macOS may ask the user whether DonutDock may look inside, and the donut shouldn't be in the way of that.
         panel.level = .floating
@@ -293,13 +299,13 @@ final class Donut {
             arrange()
         }
         if panel.takesKeyboard {
-            select(folder.map { folder in .item(folder.shown(from: 0, places: 2)[0].id) } ?? selection)
-        } else if isFull {
-            // It has moved over to make room, or back, so something else is under the pointer now. Nothing is selected until that moves.
-            pointerHasArrived = false
-            select(nil)
+            if let folder {
+                select(.item(folder.shown(from: 0, places: 2)[0].id))
+            } else if selection.flatMap(layout.position(of:)) == nil {  // it went along with the files
+                select(layout.slots.first.map { .item($0.id) })
+            }
         } else if pointerHasArrived {
-            pointerMoved(to: pointer)
+            pointerMoved(to: pointer)  // there's something else under it now
         }
         drawThumbnails()
     }
@@ -307,7 +313,7 @@ final class Donut {
     /// Goes to the files further on, or back if it's negative.
     func scroll(by files: Int) {
         guard isOpen, let folder, !isShowingMenu else { return }
-        let first = min(max(firstFile + files, 0), folder.furthest(places: isFull ? plan.fullPlaces : plan.quarterPlaces))
+        let first = min(max(firstFile + files, 0), folder.furthest(places: (isFull ? plan.fullPlaces : plan.quarterPlaces).reduce(0, +)))
         guard first != firstFile else { return }
         firstFile = first
         withAnimation(isAnimated ? .spring(duration: 0.25, bounce: 0) : nil) {
@@ -318,7 +324,9 @@ final class Donut {
         drawThumbnails()
     }
 
-    private var shownFiles: [DockItem] { folder?.shown(from: firstFile, places: max(plan.quarterPlaces, plan.fullPlaces)).dropLast() ?? [] }
+    private var shownFiles: [DockItem] {
+        folder?.shown(from: firstFile, places: max(plan.quarterPlaces.reduce(0, +), plan.fullPlaces.reduce(0, +))).dropLast() ?? []
+    }
 
     private func addIcons() {
         for file in shownFiles where icons[file.id] == nil { icons[file.id] = file.icon }
@@ -403,15 +411,16 @@ final class Donut {
         case .item(let id):
             guard let item = items[id] else { return }
             switch item.kind {
-            case .folder: return toggle(item)
+            case .folder: return open(item)
             case .donutDock: showSettings()
             case .app, .file, .trash: launch(item)
             }
             picked = target
             close()
+        case .action(wayBack): show(nil)
         case .action(.downloads):
             // The same as in the Dock, if it's there, so it's sorted the same.
-            toggle(items.values.first { $0.url.standardizedFileURL == downloads.url.standardizedFileURL } ?? downloads)
+            open(items.values.first { $0.url.standardizedFileURL == downloads.url.standardizedFileURL } ?? downloads)
         case .action(let action):
             picked = target
             close()

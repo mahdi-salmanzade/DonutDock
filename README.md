@@ -8,7 +8,7 @@ Swaps the Dock for a donut in the corner of your screen.
 
 - Point at the bottom-left corner for a quarter ring with the apps you use most and the ones that are open
 - Click the arrow and it rolls out into the full donut: your whole Dock, one ring inside another
-- Click Downloads and the latest files come up in a ring around the donut. Open one, or drag it out. Scroll for older ones
+- Click Downloads and the latest files take the place of the apps. Open one, or drag it out. Scroll for older ones, and click the X to go back to the apps
 - Put up to four quick actions around the arrow: Downloads, Spotlight, System Settings, Apps, Screenshot, Mission Control, Show Desktop, Dark Mode, AirDrop or Lock Screen
 - Click DonutDock's own icon in it to pick another corner, or to give it a keyboard shortcut
 - Badges, such as the number of unread messages, show on the icons
@@ -66,7 +66,7 @@ macOS warns that an app you allow this could see and do far more than that, and 
 - macOS doesn't let apps open the Trash the way they open other folders. If you've allowed DonutDock to use every app, it asks the Dock. Otherwise it asks the Finder. Only the Finder can empty it, and it asks whether you're sure, unless you've turned that off in its settings. The first time DonutDock asks the Finder for something, macOS has you confirm it.
 - Recent files and projects come from the app's own **File → Open Recent** menu. So they only show while the app is open, and only if it has that menu.
 - **Show All Windows** is a view of macOS's own, so the Dock shows up in it until you've picked a window.
-- Any folder in your Dock opens in a ring like Downloads does, sorted the way you've set it there. The first time you open Downloads, Documents or the Desktop, macOS asks whether DonutDock may look inside. If you say no, clicking it opens it in the Finder instead. You can change that in System Settings, under Privacy & Security → Files & Folders.
+- Any folder in your Dock opens in the donut like Downloads does, sorted the way you've set it there. The first time you open Downloads, Documents or the Desktop, macOS asks whether DonutDock may look inside. For Downloads you can also allow it ahead of time in DonutDock's settings. If you say no, clicking the folder opens it in the Finder instead. You can change that in System Settings, under Privacy & Security → Files & Folders.
 - macOS has no way for apps to open Spotlight, so DonutDock presses your shortcut for it. If you've turned that shortcut off, it's turned on for a moment.
 - You can't drop files on an app or a folder.
 - On macOS 26 and later, the donut's glass takes a few hundred megabytes of memory while it's open. They're given back when it closes.

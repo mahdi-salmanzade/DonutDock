@@ -47,6 +47,7 @@ struct SettingsView: View {
     let dock: DockSettings
     let windows: WindowFitter
     let guide: PermissionGuide
+    @State var downloadsAccess = FolderAccess.toDownloads
     @State private var opensAtLogin = LoginItem.isOn
     @State private var loginProblem: String?
     /// What's picked the first time. Without it, the Dock would be back after every restart.
@@ -66,6 +67,7 @@ struct SettingsView: View {
             guard notification.object is SettingsWindow else { return }
             // The user may be coming back from System Settings.
             opensAtLogin = LoginItem.isOn
+            downloadsAccess = .toDownloads
             windows.checkPermission()
         }
     }
@@ -126,6 +128,7 @@ struct SettingsView: View {
                 ShortcutRecorder(shortcut: $preferences.shortcut)
             }
             QuickActionPicker(preferences: preferences)
+            downloads
             row("Hide the Dock", detail: "It comes back when you quit DonutDock.") {
                 Toggle("Hide the Dock", isOn: $preferences.hidesDock)
             }
@@ -143,6 +146,36 @@ struct SettingsView: View {
             footer
         }
         .toggleStyle(.switch)
+    }
+
+    /// Allowing it here saves the user the question in the middle of using the donut.
+    private var downloads: some View {
+        let detail = switch downloadsAccess {
+        case .allowed: "The donut can show your latest files."
+        case .notAsked: "Allow DonutDock to look inside, and the donut can show your latest files."
+        case .refused: "DonutDock may not look inside, so it opens in the Finder."
+        }
+        return row("Downloads folder", detail: detail) {
+            switch downloadsAccess {
+            case .allowed:
+                HStack(spacing: 4) {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    Text("Allowed").foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            case .notAsked:
+                Button("Allow…") {
+                    Task {
+                        _ = try? await Folder.read(.downloads)  // macOS asks, and this waits for the answer
+                        downloadsAccess = .toDownloads
+                    }
+                }
+            case .refused:
+                Button("Open System Settings…") {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!)
+                }
+            }
+        }
     }
 
     private var permissionNotice: some View {

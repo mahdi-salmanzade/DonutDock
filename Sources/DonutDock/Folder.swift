@@ -1,7 +1,7 @@
 import AppKit
 import QuickLookThumbnailing
 
-/// A folder with what's in it, for the ring that opens around the donut.
+/// A folder with what's in it, which the donut shows in place of the apps.
 nonisolated struct Folder: Equatable {
     /// How the Dock sorts a folder, by the numbers it uses in its settings.
     enum Order: Int { case name = 1, dateAdded, dateModified, dateCreated, kind }
@@ -70,6 +70,29 @@ nonisolated extension DockItem {
 
     static var downloads: DockItem {
         DockItem(id: "downloads", name: "Downloads", url: .downloadsDirectory, kind: .folder(.dateAdded))
+    }
+}
+
+/// Whether macOS lets DonutDock look inside a folder that it guards.
+nonisolated enum FolderAccess: Equatable {
+    case allowed, refused
+    /// macOS asks the user the first time DonutDock looks inside.
+    case notAsked
+
+    /// Finding out doesn't make macOS ask. There's no public way to do that. If a future macOS takes the private one away, this is
+    /// always `notAsked`.
+    static var toDownloads: FolderAccess {
+        typealias Check = @convention(c) (CFString, CFDictionary?) -> Int32
+        let symbol = dlsym(dlopen("/System/Library/PrivateFrameworks/TCC.framework/TCC", RTLD_LAZY), "TCCAccessPreflight")
+        return FolderAccess(answer: symbol.map { unsafeBitCast($0, to: Check.self)("kTCCServiceSystemPolicyDownloadsFolder" as CFString, nil) })
+    }
+
+    init(answer: Int32?) {
+        self = switch answer {
+        case 0: .allowed
+        case 1: .refused
+        default: .notAsked
+        }
     }
 }
 

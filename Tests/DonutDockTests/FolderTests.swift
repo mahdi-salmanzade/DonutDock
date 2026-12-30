@@ -101,3 +101,10 @@ func filesOfTheSameMomentGoByName(order: Folder.Order) {
     default: #expect(action.app != nil)
     }
 }
+
+@Test func knowsWhetherItMayLookInside() {
+    #expect(FolderAccess(answer: 0) == .allowed)
+    #expect(FolderAccess(answer: 1) == .refused)
+    #expect(FolderAccess(answer: 2) == .notAsked)
+    #expect(FolderAccess(answer: nil) == .notAsked, "this macOS can't tell")
+}

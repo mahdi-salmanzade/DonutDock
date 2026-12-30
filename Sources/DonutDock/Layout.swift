@@ -114,8 +114,7 @@ nonisolated struct DonutLayout: Equatable {
         .pi / 2 - 2 * asin(metrics.icon * 0.72 / radius)
     }
 
-    /// The donut tucked into `corner`, with only a quarter of it on screen. Items run from top to bottom. The files of an open folder
-    /// are just another arc.
+    /// The donut tucked into `corner`, with only a quarter of it on screen. Items run from top to bottom.
     static func quarter(_ arcs: [[String]], actions: [QuickAction] = [], corner: Corner, metrics: Metrics) -> DonutLayout {
         let start = corner.isBottom ? Double.pi / 2 : (corner.isLeft ? 0 : .pi)
         let direction: Double = corner.isLeft ? -1 : 1
@@ -154,17 +153,16 @@ nonisolated struct DonutLayout: Equatable {
         }
     }
 
-    /// How many files there's room for in a ring around `rings`.
-    static func filesCapacity(around rings: [[String]], hasActions: Bool, metrics: Metrics) -> Int {
-        let radius = (fullRadii(rings, hasActions: hasActions, metrics).last ?? 0) + metrics.pitch
-        return Int(2 * .pi * radius / (metrics.icon * 1.32))
+    /// How many files fit where these rings of apps are, outermost first. The Dock's own items may be further apart than they have to be.
+    static func fullCapacities(_ rings: [[String]], hasActions: Bool, metrics: Metrics) -> [Int] {
+        fullRadii(rings, hasActions: hasActions, metrics).reversed().map { Int(2 * .pi * $0 / (metrics.icon * 1.32) + 0.001) }
     }
 
-    /// The whole donut, beside `corner`. `rings` come outermost first, and each runs clockwise from 12 o'clock. `files` go around
-    /// them, for as far as they go. `space` is the room the screen has, and `inset` is what to stay clear of, such as the menu bar.
-    static func full(_ apps: [[String]], files: [String] = [], actions: [QuickAction] = [], corner: Corner, metrics: Metrics, space: CGSize,
+    /// The whole donut, beside `corner`. `rings` come outermost first, and each runs clockwise from 12 o'clock. If there are `files`,
+    /// they take the place of what's in the rings, which stay as large as they are. `space` is the room the screen has, and `inset` is
+    /// what to stay clear of, such as the menu bar.
+    static func full(_ rings: [[String]], files: [String] = [], actions: [QuickAction] = [], corner: Corner, metrics: Metrics, space: CGSize,
                      inset: CGSize = .zero) -> DonutLayout {
-        let rings = files.isEmpty ? apps : [files] + apps
         func radii(_ metrics: Metrics) -> [CGFloat] { fullRadii(rings, hasActions: !actions.isEmpty, metrics) }
         func edge(_ metrics: Metrics) -> CGFloat { (radii(metrics).last ?? 0) + metrics.band / 2 }
 
@@ -175,9 +173,9 @@ nonisolated struct DonutLayout: Equatable {
         let center = CGPoint(x: corner.inward.dx * (radius + metrics.margin + inset.width),
                              y: corner.inward.dy * (radius + metrics.margin + inset.height))
         var layout = DonutLayout(metrics: metrics, center: center, hub: metrics.hub, arrow: center, radii: radii(metrics), steps: [], slots: [])
-        for (ring, items) in rings.reversed().enumerated() {
-            let isFiles = ring == apps.count
-            let places = isFiles ? max(items.count, filesCapacity(around: apps, hasActions: !actions.isEmpty, metrics: metrics)) : items.count
+        let capacities = files.isEmpty ? rings.map(\.count) : fullCapacities(rings, hasActions: !actions.isEmpty, metrics: metrics)
+        let items = files.isEmpty ? rings : fill(capacities, with: files)
+        for (ring, (items, places)) in zip(items, capacities).reversed().enumerated() {
             let step = 2 * Double.pi / Double(max(places, 1))
             layout.steps.append(step)
             for (index, id) in items.enumerated() {
@@ -189,6 +187,15 @@ nonisolated struct DonutLayout: Equatable {
             layout.buttons.angles[action] = .pi / 2 - Double(index) * 2 * .pi / Double(actions.count)
         }
         return layout
+    }
+
+    /// Fills one ring after the other. Those that nothing is left for stay empty.
+    static func fill(_ capacities: [Int], with files: [String]) -> [[String]] {
+        var left = files[...]
+        return capacities.map { capacity in
+            defer { left = left.dropFirst(capacity) }
+            return Array(left.prefix(capacity))
+        }
     }
 
     // MARK: Using a layout

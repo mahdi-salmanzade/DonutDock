@@ -31,12 +31,10 @@ struct DonutView: View {
     private func glass(on canvas: Canvas) -> some View {
         let layout = donut.layout, center = canvas.place(layout.center)
         let size = isTucked ? (donut.isFull ? 0.9 : 0.25) : 1
-        // The quarter ring and the full donut may have different numbers of rings, and an open folder adds one. The extra ones have no
-        // width until they're needed.
-        let rings = max(donut.quarter.radii.count, donut.full.radii.count) + (donut.folder == nil ? 1 : 0)
         return GlassGroup {
             ZStack {
-                ForEach(0..<rings, id: \.self) { ring in
+                // The quarter ring and the full donut may have different numbers of rings. The extra ones have no width until they're needed.
+                ForEach(0..<max(donut.quarter.radii.count, donut.full.radii.count), id: \.self) { ring in
                     let band = ring < layout.radii.count ? layout.metrics.band : 0
                     Color.clear.glass(in: Ring(center: center, radius: layout.radius(of: ring) * size, band: band * size))
                         .moves(with: donut, opening: .grow.delay(Double(ring) * 0.04))
@@ -85,7 +83,7 @@ struct DonutView: View {
         }
     }
 
-    /// How the files of a folder come and go: one after the other, but all at once when it closes.
+    /// How the apps make way for the files of a folder, and the other way around: they go all at once, and come one after the other.
     private func arrival(at point: CGPoint, after turn: Double, on canvas: Canvas) -> AnyTransition {
         guard donut.isAnimated else { return .identity }  // the whole donut fades from one to the other
         return .asymmetric(insertion: .scale(scale: 0.3, anchor: canvas.anchor(point)).combined(with: .opacity).animation(.pop.delay(0.05 + turn * 0.15)),
@@ -163,7 +161,7 @@ struct DonutView: View {
             let size = layout.metrics.button
             let radius = layout.buttons.radius * (isInCorner ? (donut.isFull ? 0.8 : 0.25) : 1)
             let opening = Animation.grow.delay(Double(index) * 0.03)
-            Image(systemName: action == .downloads && donut.isShowingDownloads ? "xmark" : action.symbol)
+            Image(systemName: action == donut.wayBack ? "xmark" : action.symbol)
                 .font(.system(size: size * 0.44, weight: .semibold))
                 .foregroundStyle(.primary)
                 .contentTransition(donut.isAnimated ? .symbolEffect(.replace) : .identity)
@@ -176,7 +174,7 @@ struct DonutView: View {
                 .modifier(OnRing(center: canvas.place(layout.center), radius: radius, angle: layout.buttons.angles[action] ?? 0))
                 .moves(with: donut, opening: opening)
                 .accessibilityElement()
-                .accessibilityLabel(action.name)
+                .accessibilityLabel(name(of: action))
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
                 .accessibilityAction { donut.choose(.action(action)) }
         }
@@ -216,9 +214,11 @@ struct DonutView: View {
         switch target {
         case .arrow: nil
         case .item(let id): donut.items[id]?.name
-        case .action(let action): action.name
+        case .action(let action): name(of: action)
         }
     }
+
+    private func name(of action: QuickAction) -> String { action == donut.wayBack ? "Back to Apps" : action.name }
 
     /// The name of the selected item, above it like in the Dock. In the top corners there's more room below. It makes way for the menu.
     @ViewBuilder private func label(on canvas: Canvas) -> some View {
