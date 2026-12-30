@@ -42,6 +42,15 @@ extension DockItem {
         return lists
     }
 
+    /// Files are for taking elsewhere, unlike apps and the folder that's open.
+    nonisolated var canBeCopied: Bool { kind == .file && url.isFileURL && id != Folder.finderID }
+
+    /// Like Copy in the Finder: it can be pasted into a folder, a message and so on.
+    func copy(to pasteboard: NSPasteboard = .general) {
+        pasteboard.clearContents()
+        pasteboard.writeObjects([url as NSURL])
+    }
+
     /// `done` closes the donut.
     func addActions(to menu: NSMenu, windows: [AppWindow] = [], recents: [RecentItem] = [], done: @escaping () -> Void) {
         menu.addItems(for: windows, done: done)
@@ -49,6 +58,7 @@ extension DockItem {
         menu.addItems(for: recents, done: done)
         if !recents.isEmpty { menu.addItem(.separator()) }
         if running == nil { menu.addItem("Open") { done(); open() } }
+        if canBeCopied { menu.addItem("Copy") { done(); copy() } }
         if url.isFileURL, kind != .trash {
             menu.addItem("Show in Finder") { done(); NSWorkspace.shared.activateFileViewerSelecting([url]) }
         }

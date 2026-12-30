@@ -11,6 +11,8 @@ final class Usage {
 
     private let defaults: UserDefaults
     private(set) var entries: [String: Entry]
+    /// The apps that Spotlight has been asked about. It may not know them, and asking takes time.
+    private var asked: Set<String> = []
     private static let key = "usage"
     private static let halfLife: TimeInterval = 7 * 24 * 60 * 60
 
@@ -37,7 +39,7 @@ final class Usage {
 
     /// Gives apps we haven't seen in use a starting score from Spotlight, so the first launch already has a sensible order.
     func seed(_ apps: [DockItem]) {
-        for app in apps where entries[app.id] == nil {
+        for app in apps where entries[app.id] == nil && asked.insert(app.id).inserted {
             guard let item = MDItemCreateWithURL(nil, app.url as CFURL),
                   let count = MDItemCopyAttribute(item, "kMDItemUseCount" as CFString) as? Int,
                   let date = MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date else { continue }

@@ -38,8 +38,10 @@ nonisolated struct Folder: Equatable {
         }
     }
 
+    static let finderID = "inside"
+
     /// The last place is always for the way to the Finder.
-    var finder: DockItem { DockItem(id: "inside", name: "Open in Finder", url: item.url, kind: .file) }
+    var finder: DockItem { DockItem(id: Self.finderID, name: "Open in Finder", url: item.url, kind: .file) }
 
     /// How far it can be scrolled if there are `places` for its files and the way to the Finder.
     func furthest(places: Int) -> Int { max(0, files.count - (places - 1)) }

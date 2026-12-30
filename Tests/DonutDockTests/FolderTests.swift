@@ -108,3 +108,39 @@ func filesOfTheSameMomentGoByName(order: Folder.Order) {
     #expect(FolderAccess(answer: 2) == .notAsked)
     #expect(FolderAccess(answer: nil) == .notAsked, "this macOS can't tell")
 }
+
+@MainActor @Test func filesCanBeCopied() throws {
+    let url = FileManager.default.temporaryDirectory.appending(path: "Copied \(UUID()).txt")
+    try Data("donut".utf8).write(to: url)
+    defer { try? FileManager.default.removeItem(at: url) }
+    let file = DockItem(inside: url, name: url.lastPathComponent), pasteboard = NSPasteboard.withUniqueName()
+    defer { pasteboard.releaseGlobally() }
+    pasteboard.setString("something else", forType: .string)
+
+    file.copy(to: pasteboard)
+    let copied = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]
+    #expect(copied?.map(\.standardizedFileURL) == [url.standardizedFileURL])
+    #expect(pasteboard.string(forType: .string) != "something else")
+
+    let menu = NSMenu()
+    file.addActions(to: menu) {}
+    #expect(menu.items.map(\.title) == ["Open", "Copy", "Show in Finder"])
+}
+
+@Test func onlyFilesCanBeCopied() {
+    #expect(!folder(3).finder.canBeCopied)
+    #expect(!DockItem.downloads.canBeCopied)
+    #expect(folder(3).files.allSatisfy { $0.canBeCopied })
+}
+
+@MainActor @Test func iconsAreKeptUntilTheyChange() throws {
+    let url = FileManager.default.temporaryDirectory.appending(path: "Icon \(UUID())", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: url) }
+    let item = DockItem(id: "a", name: "A", url: url, kind: .folder(.name))
+    var cache = IconCache()
+    let first = cache.icons(of: ["a": item])["a"]
+    #expect(first != nil && cache.icons(of: ["a": item])["a"] === first)
+    try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1)], ofItemAtPath: url.path)
+    #expect(cache.icons(of: ["a": item])["a"] !== first, "it may have another icon now")
+}

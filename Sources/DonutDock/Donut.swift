@@ -44,6 +44,7 @@ final class Donut {
     @ObservationIgnored private let run: (QuickAction) -> Void
     @ObservationIgnored private let panel = DonutPanel()
     @ObservationIgnored private var plan = Plan()
+    @ObservationIgnored private var iconCache = IconCache()
     @ObservationIgnored private var firstFile = 0
     @ObservationIgnored private var reading: Task<Void, Never>?
     /// What there's a thumbnail of, or will be.
@@ -214,7 +215,7 @@ final class Donut {
         arrange()
 
         items = Dictionary((contents.pinned + contents.others + arcs.joined()).map { ($0.id, $0) }) { first, _ in first }
-        icons = items.mapValues(\.icon)
+        icons = iconCache.icons(of: items)
         badges.refresh()
 
         // Room for the donut with or without a folder open, plus the names around its edge.
