@@ -48,6 +48,8 @@ struct SettingsView: View {
     let windows: WindowFitter
     let guide: PermissionGuide
     @State var downloadsAccess = FolderAccess.toDownloads
+    /// How tall it may be. Without one, that's what the smallest screen has room for.
+    var tallest: CGFloat?
     @State private var opensAtLogin = LoginItem.isOn
     @State private var loginProblem: String?
     /// What's picked the first time. Without it, the Dock would be back after every restart.
@@ -55,6 +57,26 @@ struct SettingsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        // It only scrolls if it has to, which may be the case on a 13-inch Mac.
+        UpTo(height: tallest ?? Self.room) {
+            ViewThatFits(in: .vertical) {
+                content
+                ScrollView { content }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
+            guard notification.object is SettingsWindow else { return }
+            // The user may be coming back from System Settings.
+            opensAtLogin = LoginItem.isOn
+            downloadsAccess = .toDownloads
+            windows.checkPermission()
+        }
+    }
+
+    /// Between the menu bar and the bottom of the screen, less the title bar. The Dock may still be there, but not for long.
+    private static var room: CGFloat { (NSScreen.screens.map { $0.visibleFrame.maxY - $0.frame.minY }.min() ?? 800) - 32 }
+
+    private var content: some View {
         VStack(spacing: 20) {
             CornerPicker(corner: $preferences.corner, animates: preferences.wantsAnimations && !reduceMotion)
             if preferences.isSetUp { settings } else { welcome }
@@ -63,13 +85,6 @@ struct SettingsView: View {
         .padding(.top, 4)  // there's a title bar above it, even if you can't see it
         .frame(width: 400)
         .fixedSize(horizontal: false, vertical: true)
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
-            guard notification.object is SettingsWindow else { return }
-            // The user may be coming back from System Settings.
-            opensAtLogin = LoginItem.isOn
-            downloadsAccess = .toDownloads
-            windows.checkPermission()
-        }
     }
 
     // MARK: The first time
@@ -124,6 +139,9 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity)
 
             Divider()
+            row("Back to the corner for the whole Dock", detail: "Leave the arrow’s circle, then go back to the corner.") {
+                Toggle("Back to the corner for the whole Dock", isOn: $preferences.rollsOutFromCorner)
+            }
             row("Keyboard shortcut", detail: "Opens the donut too. Use the arrow keys and Return, and Tab for the whole Dock.") {
                 ShortcutRecorder(shortcut: $preferences.shortcut)
             }
@@ -251,6 +269,21 @@ struct SettingsView: View {
         }
         .font(.caption)
         .foregroundStyle(.secondary)
+    }
+}
+
+/// As tall as what's in it, but no taller than `height`. A frame with a maximum would take all the room there is, so the window
+/// wouldn't shrink along with its contents.
+private struct UpTo: Layout {
+    let height: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = subviews.first?.sizeThatFits(.unspecified) ?? .zero
+        return CGSize(width: size.width, height: min(size.height, height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 

@@ -9,6 +9,8 @@ final class Preferences {
     var hidesDock: Bool { didSet { save(hidesDock, "hidesDock") } }
     /// The corner that opens the donut.
     var corner: Corner { didSet { save(corner.rawValue, "corner") } }
+    /// Whether going back to that corner rolls out the full donut, like a click on the arrow.
+    var rollsOutFromCorner: Bool { didSet { save(rollsOutFromCorner, "rollsOutFromCorner") } }
     /// Keys that open it too.
     var shortcut: Shortcut? { didSet { save(shortcut.flatMap { try? JSONEncoder().encode($0) }, "shortcut") } }
     /// The buttons in the hole of the donut.
@@ -29,6 +31,7 @@ final class Preferences {
         isSetUp = defaults.bool(forKey: "isSetUp")
         hidesDock = defaults.object(forKey: "hidesDock") as? Bool ?? true
         corner = defaults.string(forKey: "corner").flatMap(Corner.init) ?? .bottomLeft
+        rollsOutFromCorner = defaults.object(forKey: "rollsOutFromCorner") as? Bool ?? true
         shortcut = defaults.data(forKey: "shortcut").flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) }
         quickActions = defaults.stringArray(forKey: "quickActions")?.compactMap(QuickAction.init) ?? QuickAction.standard
         fillsScreen = defaults.object(forKey: "fillsScreen") as? Bool ?? true

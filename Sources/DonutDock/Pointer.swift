@@ -61,6 +61,23 @@ final class CornerTrigger {
     }
 }
 
+/// Tells going back to the corner from the first visit: in between, the pointer has been out of the circle with the arrow.
+nonisolated struct CornerReturn {
+    private enum Step { case elsewhere, there, out }
+    private var step = Step.elsewhere
+
+    /// `distance` is how far it is from the corner, and `circle` how far the circle reaches.
+    mutating func pointerMoved(to distance: CGFloat, circle: CGFloat) {
+        if step == .there, distance > circle { step = .out }
+    }
+
+    /// Whether the pointer, which is in the corner now, has come back to it.
+    mutating func pointerArrived() -> Bool {
+        defer { step = .there }
+        return step == .out
+    }
+}
+
 nonisolated extension Corner {
     /// The pointer stops up to a point short of the edge on some sides, so this allows for a little slack.
     func isHit(by pointer: CGPoint, in screen: CGRect) -> Bool {

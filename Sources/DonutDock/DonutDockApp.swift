@@ -39,7 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let windows = WindowFitter()
     private(set) lazy var guide = PermissionGuide(windows: windows) { [preferences] in preferences.animates }
     private lazy var donut = Donut(usage: usage, badges: Badges(), actions: { [preferences] in preferences.quickActions }) { [preferences] in preferences.animates }
-    private lazy var trigger = CornerTrigger { [weak self] in self?.donut.open(in: $0, of: $1) }
+    private lazy var trigger = CornerTrigger { [weak self] in self?.donut.pointerRested(in: $0, of: $1) }
     private var pointer: PointerWatcher?
     private var hotKey: HotKey?
     private lazy var settingsWindow = SettingsWindow(SettingsView(preferences: preferences, updater: updater, dock: dock, windows: windows, guide: guide))
@@ -53,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         if makesWay() { return }
         donut.showSettings = { [weak self] in self?.showSettings() }
+        donut.rollsOutFromCorner = { [preferences] in preferences.rollsOutFromCorner }
         donut.needsPermission = { [windows] in windows.needsPermission }
         donut.guideToPermission = { [guide] in guide.start() }
         updater.willRestart = { [weak self] in self?.comesRightBack = true }

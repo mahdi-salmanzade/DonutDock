@@ -57,6 +57,20 @@ func ignoresTheEdgesAndEverythingElse(pointer: CGPoint) {
     #expect(count == 0)
 }
 
+@Test func goingBackToTheCornerIsNotTheFirstVisit() {
+    var pointer = CornerReturn()
+    /// Goes to each of these distances from the corner, and then there.
+    func returns(by way: CGFloat...) -> Bool {
+        for distance in way { pointer.pointerMoved(to: distance, circle: 76) }
+        return pointer.pointerArrived()
+    }
+    let first = returns(by: 300, 20), inside = returns(by: 60), out = returns(by: 77, 200, 20), again = returns()
+    #expect(!first, "it hasn't been there yet")
+    #expect(!inside, "it never left the circle")
+    #expect(out)
+    #expect(!again, "once for each time it was out")
+}
+
 @MainActor private func press(_ key: Int, _ characters: String, _ modifiers: NSEvent.ModifierFlags) -> NSEvent {
     NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: 0, context: nil,
                      characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: UInt16(key))!
@@ -89,9 +103,11 @@ func ignoresTheEdgesAndEverythingElse(pointer: CGPoint) {
     #expect(!first.isSetUp && first.corner == .bottomLeft && first.shortcut == nil && first.hidesDock)
     first.corner = .topRight
     first.hidesDock = false
+    #expect(first.rollsOutFromCorner)
+    first.rollsOutFromCorner = false
     first.shortcut = Shortcut(keyCode: 49, modifiers: UInt32(optionKey), key: "Space")
     let second = Preferences(defaults: defaults)
-    #expect(second.corner == .topRight && !second.hidesDock && second.shortcut == first.shortcut)
+    #expect(second.corner == .topRight && !second.hidesDock && !second.rollsOutFromCorner && second.shortcut == first.shortcut)
 }
 
 @MainActor @Test func reduceMotionHasTheLastWord() {
@@ -122,11 +138,36 @@ func ignoresTheEdgesAndEverythingElse(pointer: CGPoint) {
     #expect(!AppDelegate.endsSession(nil))
 }
 
+@MainActor private func settingsWindow(_ own: UserDefaults, _ preferences: Preferences? = nil, tallest: CGFloat? = nil) -> SettingsWindow {
+    let windows = WindowFitter(defaults: own), preferences = preferences ?? Preferences(defaults: own)
+    return SettingsWindow(SettingsView(preferences: preferences, updater: Updater(), dock: DockSettings(own: own), windows: windows,
+                                       guide: PermissionGuide(windows: windows) { false }, tallest: tallest))
+}
+
+@MainActor @Test func theSettingsFitOnASmallScreen() async throws {
+    let own = UserDefaults(suiteName: "small-settings-test")!, area = CGRect(x: 0, y: 0, width: 1440, height: 876)
+    defer { own.removePersistentDomain(forName: "small-settings-test") }
+    let preferences = Preferences(defaults: own)
+    preferences.isSetUp = true
+    func window(_ tallest: CGFloat) -> SettingsWindow {
+        let window = settingsWindow(own, preferences, tallest: tallest)
+        window.center(in: area)
+        return window
+    }
+    let roomy = window(5000), whole = roomy.contentLayoutRect.height
+    #expect(whole > 700 && whole < 1000, "no taller than what's in it")
+    #expect(window(600).contentLayoutRect.height == 600)
+    #expect(window(whole).contentLayoutRect.height == whole)
+
+    preferences.isSetUp = false  // which has far less in it
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(roomy.contentLayoutRect.height < whole - 200, "it shrinks along")
+}
+
 @MainActor @Test func theSettingsOpenInTheMiddle() {
-    let own = UserDefaults(suiteName: "settings-test")!, windows = WindowFitter(defaults: own)
+    let own = UserDefaults(suiteName: "settings-test")!
     defer { own.removePersistentDomain(forName: "settings-test") }
-    let view = SettingsView(preferences: Preferences(defaults: own), updater: Updater(), dock: DockSettings(own: own), windows: windows, guide: PermissionGuide(windows: windows) { false })
-    let window = SettingsWindow(view), area = CGRect(x: 100, y: 50, width: 1600, height: 900)
+    let window = settingsWindow(own), area = CGRect(x: 100, y: 50, width: 1600, height: 900)
     window.center(in: area)
     #expect(window.frame.width >= 400 && window.frame.height > 300, "it has its real size by then")
     #expect(abs(window.frame.midX - area.midX) <= 1 && abs(window.frame.midY - area.midY) <= 1)

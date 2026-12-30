@@ -7,7 +7,7 @@ Swaps the Dock for a donut in the corner of your screen.
 <a href="https://www.producthunt.com/products/donutdock?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-donutdock" target="_blank" rel="noopener noreferrer"><img alt="DonutDock - Turn the macOS Dock into a ring of apps in any corner | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1388210&amp;theme=dark&amp;t=1798495661497"></a>
 
 - Point at the bottom-left corner for a quarter ring with the apps you use most and the ones that are open
-- Click the arrow and it rolls out into the full donut: your whole Dock, one ring inside another
+- Click the arrow and it rolls out into the full donut: your whole Dock, one ring inside another. Or move out of the arrow's circle and back into the corner. You can turn that off in the settings
 - Click Downloads and the latest files take the place of the apps. Open one, drag it out, or right-click it to copy it. Scroll for older ones, and click the X to go back to the apps
 - Put up to four quick actions around the arrow: Downloads, Spotlight, System Settings, Apps, Screenshot, Mission Control, Show Desktop, Dark Mode, AirDrop or Lock Screen
 - Click DonutDock's own icon in it to pick another corner, or to give it a keyboard shortcut

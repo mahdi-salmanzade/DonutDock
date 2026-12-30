@@ -33,6 +33,8 @@ final class Donut {
     @ObservationIgnored var downloads = DockItem.downloads
     @ObservationIgnored var read: (DockItem) async throws -> Folder = { try await Folder.read($0) }
     @ObservationIgnored var showSettings: () -> Void = {}
+    /// Whether going back to the corner rolls out the full donut.
+    @ObservationIgnored var rollsOutFromCorner: () -> Bool = { true }
     /// Whether the user has yet to let us near other apps' windows, and what helps them with that.
     @ObservationIgnored var needsPermission: () -> Bool = { false }
     @ObservationIgnored var guideToPermission: () -> Void = {}
@@ -53,6 +55,7 @@ final class Donut {
     @ObservationIgnored private var screenCorner = CGPoint.zero
     @ObservationIgnored private var pointer = CGPoint.zero
     @ObservationIgnored private var pointerHasArrived = false
+    @ObservationIgnored private var cornerReturn = CornerReturn()
     @ObservationIgnored private var lastToggle = Date.distantPast
     @ObservationIgnored private var leaving: Task<Void, Never>?
     @ObservationIgnored private var watchingBadges: Task<Void, Never>?
@@ -87,6 +90,13 @@ final class Donut {
     /// Glass in shapes of our own takes hundreds of megabytes, so it's only there while the donut is.
     private func emptyPanel() { panel.contentView = nil }
 
+    /// The pointer has come to rest in the corner. The first time that opens the quarter ring, and going back there rolls it out.
+    func pointerRested(in corner: Corner, of screen: NSScreen) {
+        guard isOpen else { return open(in: corner, of: screen) }
+        guard corner.point(in: screen.frame) == screenCorner, !isShowingMenu else { return }
+        if cornerReturn.pointerArrived(), !isFull, rollsOutFromCorner() { toggleFull() }
+    }
+
     /// Opens the quarter ring. With `keyboard`, it takes the keyboard too, so the arrow keys work.
     /// Otherwise the pointer is taken to be in the corner already.
     func open(in corner: Corner, of screen: NSScreen, keyboard: Bool = false) {
@@ -108,11 +118,13 @@ final class Donut {
         panel.fade(to: 1, duration: 0.12)
 
         pointerHasArrived = false
+        cornerReturn = CornerReturn()
         if keyboard {
             panel.makeKey()
             panel.makeFirstResponder(panel.contentView)
             select(quarter.slots.first.map { .item($0.id) })
         } else {
+            _ = cornerReturn.pointerArrived()
             pointerMoved(to: screenCorner)  // so that a click counts even if the pointer stays put
         }
         listenForEscape()
@@ -159,6 +171,7 @@ final class Donut {
         isFull.toggle()
         lastToggle = .now
         pointerHasArrived = false
+        cornerReturn = CornerReturn()  // following the donut back into the corner isn't asking for it to roll out again
         select(nil)
         stay()
         // Back in the corner, the donut is no longer under the pointer. Give the user a moment to follow it there.
@@ -278,6 +291,7 @@ final class Donut {
         open(in: corner, of: screen, keyboard: panel.takesKeyboard)
         if wasFull { toggleFull() }
         pointerHasArrived = false
+        cornerReturn = CornerReturn()
         if !panel.takesKeyboard { select(nil) }
     }
 
@@ -357,6 +371,7 @@ final class Donut {
         guard isOpen, !isShowingMenu else { return }
         let point = CGPoint(x: location.x - screenCorner.x, y: location.y - screenCorner.y)
         let target = layout.target(at: point)
+        if !isFull { cornerReturn.pointerMoved(to: hypot(point.x, point.y), circle: quarter.hub) }
         // Everything outside the glass belongs to whatever is underneath, except the second half of a double click on the arrow.
         let isDoubleClick = -lastToggle.timeIntervalSinceNow < NSEvent.doubleClickInterval
         panel.ignoresMouseEvents = target == nil && !isPressed && !isDoubleClick
