@@ -38,6 +38,8 @@ cd DonutDock
 ./build.sh --install
 ```
 
+<a name="full-height-windows-window-lists-recent-files-and-spotlight"></a>
+
 ### Window resizing, window lists, recent files and Spotlight
 
 DonutDock may only resize the windows of other apps, list an app's windows and recent files when you right-click it, or open Spotlight, if you allow it in System Settings. Right-click any open app in the donut and choose **Allow Window List…**, or click the Spotlight button. That opens the right page, with a panel next to it that takes you through it step by step and goes away once DonutDock is allowed.
