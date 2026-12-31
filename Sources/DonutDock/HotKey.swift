@@ -13,7 +13,7 @@ nonisolated struct Shortcut: Codable, Equatable {
 
     var label: String {
         let symbols = [(controlKey, "⌃"), (optionKey, "⌥"), (shiftKey, "⇧"), (cmdKey, "⌘")]
-        return symbols.filter { modifiers & UInt32($0.0) != 0 }.map(\.1).joined() + key
+        return symbols.filter { modifiers & UInt32($0.0) != 0 }.map(\.1).joined() + (keyCode == UInt32(kVK_Space) ? String(localized: "Space") : key)
     }
 }
 

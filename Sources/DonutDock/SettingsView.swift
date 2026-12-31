@@ -150,14 +150,14 @@ struct SettingsView: View {
             row("Hide the Dock", detail: "It comes back when you quit DonutDock.") {
                 Toggle("Hide the Dock", isOn: $preferences.hidesDock)
             }
-            row("Full-height windows", detail: "Windows that stopped at the Dock use its space too\(windows.access == .someApps ? ", in the apps you allowed" : "").") {
+            row("Full-height windows", detail: windows.access == .someApps ? "Windows that stopped at the Dock use its space too, in the apps you allowed." : "Windows that stopped at the Dock use its space too.") {
                 Toggle("Full-height windows", isOn: $preferences.fillsScreen).disabled(!preferences.hidesDock)
             }
             if windows.needsPermission { permissionNotice }
             row("Animations", detail: reduceMotion ? "Off because Reduce Motion is on in System Settings." : nil) {
                 Toggle("Animations", isOn: reduceMotion ? .constant(false) : $preferences.wantsAnimations).disabled(reduceMotion)
             }
-            row("Open at login", detail: loginProblem ?? (opensAtLogin || !preferences.hidesDock ? nil : "While this is off, the Dock is back after a restart.")) {
+            row("Open at login", detail: loginDetail) {
                 Toggle("Open at login", isOn: Binding(get: { opensAtLogin }, set: setOpensAtLogin))
             }
             Divider()
@@ -166,9 +166,14 @@ struct SettingsView: View {
         .toggleStyle(.switch)
     }
 
+    private var loginDetail: LocalizedStringKey? {
+        if let loginProblem { return "\(loginProblem)" }
+        return opensAtLogin || !preferences.hidesDock ? nil : "While this is off, the Dock is back after a restart."
+    }
+
     /// Allowing it here saves the user the question in the middle of using the donut.
     private var downloads: some View {
-        let detail = switch downloadsAccess {
+        let detail: LocalizedStringKey = switch downloadsAccess {
         case .allowed: "The donut can show your latest files."
         case .notAsked: "Allow DonutDock to look inside, and the donut can show your latest files."
         case .refused: "DonutDock may not look inside, so it opens in the Finder."
@@ -201,7 +206,7 @@ struct SettingsView: View {
                button: "Allow in System Settings…", color: .yellow) { guide.start() }
     }
 
-    private func row(_ title: String, detail: String?, @ViewBuilder control: () -> some View) -> some View {
+    private func row(_ title: LocalizedStringKey, detail: LocalizedStringKey?, @ViewBuilder control: () -> some View) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -210,7 +215,7 @@ struct SettingsView: View {
                 }
             }
             Spacer(minLength: 0)
-            control().labelsHidden()
+            control().labelsHidden().fixedSize()  // the text beside it can wrap, a button would be cut off
         }
     }
 
@@ -219,11 +224,11 @@ struct SettingsView: View {
             try LoginItem.set(isOn)
             loginProblem = nil
         } catch {
-            loginProblem = "macOS wouldn’t change this. \(error.localizedDescription)"
+            loginProblem = String(localized: "macOS wouldn’t change this. \(error.localizedDescription)")
         }
         opensAtLogin = LoginItem.isOn
         if isOn, LoginItem.needsApproval {
-            loginProblem = "Allow DonutDock under Login Items in System Settings."
+            loginProblem = String(localized: "Allow DonutDock under Login Items in System Settings.")
             SMAppService.openSystemSettingsLoginItems()
         }
     }
@@ -243,7 +248,7 @@ struct SettingsView: View {
         }
     }
 
-    private func notice(_ text: LocalizedStringKey, button: String, color: Color, action: @escaping () -> Void) -> some View {
+    private func notice(_ text: LocalizedStringKey, button: LocalizedStringKey, color: Color, action: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(text).fixedSize(horizontal: false, vertical: true)
             Button(button, action: action)
@@ -355,6 +360,7 @@ private struct CornerPicker: View {
                 .help("Open from the \(option.name) corner")
             }
         }
+        .environment(\.layoutDirection, .leftToRight)  // left is left, also in languages that start on the right
         .animation(animates ? .spring(duration: 0.38, bounce: 0.24) : nil, value: corner)
         .animation(.easeOut(duration: 0.12), value: hovered)
         .frame(width: 224, height: 140)
@@ -403,8 +409,8 @@ private struct ShortcutRecorder: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Button(monitor != nil ? "Press the keys…" : shortcut?.label ?? "Record…") { monitor == nil ? start() : finish(with: previous) }
-                .accessibilityLabel(shortcut.map { "Shortcut: \($0.label)" } ?? "Record a shortcut")
+            Button(monitor != nil ? String(localized: "Press the keys…") : shortcut?.label ?? String(localized: "Record…")) { monitor == nil ? start() : finish(with: previous) }
+                .accessibilityLabel(shortcut.map { String(localized: "Shortcut: \($0.label)") } ?? String(localized: "Record a shortcut"))
             if shortcut != nil {
                 Button("Remove the shortcut", systemImage: "xmark.circle.fill") { shortcut = nil }
                     .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(.secondary)

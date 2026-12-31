@@ -1,0 +1,155 @@
+/* Spanish. The text in the app comes first, then what it says in this language. %@ and %lld stand for a name or a number, and **this** is bold. */
+
+/* The first time DonutDock opens. */
+"Swap the Dock for a donut" = "Cambia el Dock por un donut";
+"Point at the %@ corner of the screen for your apps, and click the arrow for the whole Dock." = "Lleva el puntero a la esquina %@ de la pantalla para ver tus apps y haz clic en la flecha para ver todo el Dock.";
+"Your Mac uses this corner to %@. DonutDock will use it instead, unless you pick another." = "Tu Mac usa esta esquina para “%@”. DonutDock la usará en su lugar, a menos que elijas otra.";
+"Windows get to use the Dock’s space too, once you allow that in System Settings." = "Las ventanas también podrán ocupar el espacio del Dock cuando lo permitas en Ajustes del Sistema.";
+"Quit DonutDock and the Dock is back, just as it was." = "Al salir de DonutDock, el Dock vuelve tal como estaba.";
+"Open DonutDock when you log in" = "Abrir DonutDock al iniciar sesión";
+"Keep the Dock" = "Conservar el Dock";
+"Hide the Dock" = "Ocultar el Dock";
+
+/* Corners. The first four go where it says "%@ corner". */
+"bottom-left" = "inferior izquierda";
+"bottom-right" = "inferior derecha";
+"top-left" = "superior izquierda";
+"top-right" = "superior derecha";
+"Corner" = "Esquina";
+"Open from the %@ corner" = "Abrir desde la esquina %@";
+"Point at the %@ corner to open the donut." = "Lleva el puntero a la esquina %@ para abrir el donut.";
+"Until you quit DonutDock, this corner won’t %@." = "Hasta que salgas de DonutDock, “%@” estará en pausa en esta esquina.";
+
+/* What macOS can do in a corner. These go into "Your Mac uses this corner to %@" and "this corner won’t %@". Other languages use the names from System Settings, under Hot Corners. */
+"open Mission Control" = "Mission Control";
+"show application windows" = "Ventanas de aplicación";
+"show the desktop" = "Escritorio";
+"start the screen saver" = "Iniciar salvapantallas";
+"keep the screen saver off" = "Desactivar salvapantallas";
+"put the display to sleep" = "Poner la pantalla en reposo";
+"open Apps" = "Apps";
+"open Notification Center" = "Centro de notificaciones";
+"lock the screen" = "Bloquear pantalla";
+"make a Quick Note" = "Nota rápida";
+
+/* Settings. */
+"Back to the corner for the whole Dock" = "Volver a la esquina para ver todo el Dock";
+"Leave the arrow’s circle, then go back to the corner." = "Sal del círculo de la flecha y vuelve a la esquina.";
+"Keyboard shortcut" = "Atajo de teclado";
+"Opens the donut too. Use the arrow keys and Return, and Tab for the whole Dock." = "También abre el donut. Usa las teclas de flecha y Retorno, y Tabulador para ver todo el Dock.";
+"Record…" = "Grabar…";
+"Press the keys…" = "Pulsa las teclas…";
+"Record a shortcut" = "Grabar un atajo";
+"Remove the shortcut" = "Eliminar el atajo";
+"Shortcut: %@" = "Atajo: %@";
+"Space" = "Espacio";
+"It comes back when you quit DonutDock." = "Vuelve al salir de DonutDock.";
+"Full-height windows" = "Ventanas a toda altura";
+"Windows that stopped at the Dock use its space too." = "Las ventanas que llegaban hasta el Dock ocupan también su espacio.";
+"Windows that stopped at the Dock use its space too, in the apps you allowed." = "Las ventanas que llegaban hasta el Dock ocupan también su espacio, en las apps que has permitido.";
+"DonutDock needs your OK to resize other apps’ windows, to list them when you right-click an app, and to open Spotlight." = "DonutDock necesita tu permiso para cambiar el tamaño de las ventanas de otras apps, mostrar la lista al hacer clic con el botón derecho en una app y abrir Spotlight.";
+"Allow in System Settings…" = "Permitir en Ajustes del Sistema…";
+"Animations" = "Animaciones";
+"Off because Reduce Motion is on in System Settings." = "Desactivadas porque “Reducir movimiento” está activado en Ajustes del Sistema.";
+"Open at login" = "Abrir al iniciar sesión";
+"While this is off, the Dock is back after a restart." = "Si está desactivado, el Dock vuelve después de reiniciar.";
+"Allow DonutDock under Login Items in System Settings." = "Permite DonutDock en “Ítems de inicio”, en Ajustes del Sistema.";
+"macOS wouldn’t change this. %@" = "macOS no ha podido cambiar este ajuste. %@";
+
+/* Settings: the Downloads folder. */
+"Downloads folder" = "Carpeta Descargas";
+"The donut can show your latest files." = "El donut puede mostrar tus últimos archivos.";
+"Allow DonutDock to look inside, and the donut can show your latest files." = "Permite que DonutDock vea su contenido y el donut podrá mostrar tus últimos archivos.";
+"DonutDock may not look inside, so it opens in the Finder." = "DonutDock no tiene permiso para ver su contenido, así que se abre en el Finder.";
+"Allowed" = "Permitido";
+"Allow…" = "Permitir…";
+"Open System Settings…" = "Ajustes del Sistema…";
+
+/* Quick actions. There's room for two short lines under each button. The names are the ones macOS uses. */
+"Quick actions" = "Acciones rápidas";
+"Buttons around the arrow. Pick up to %lld." = "Botones alrededor de la flecha. Elige hasta %lld.";
+"There’s room for %lld. Click one to take it out." = "Hay sitio para %lld. Haz clic en uno para quitarlo.";
+"Downloads" = "Descargas";
+"Spotlight" = "Spotlight";
+"System Settings" = "Ajustes del Sistema";
+"Apps" = "Apps";
+"Screenshot" = "Captura de pantalla";
+"Mission Control" = "Mission Control";
+"Show Desktop" = "Mostrar el escritorio";
+"Dark Mode" = "Modo oscuro";
+"AirDrop" = "AirDrop";
+"Lock Screen" = "Bloquear pantalla";
+
+/* The donut. "app.open" is what VoiceOver says of an app that's running. */
+"Trash" = "Papelera";
+"Open in Finder" = "Abrir en el Finder";
+"Back to Apps" = "Volver a las apps";
+"app.open" = "Abierta";
+"Show the whole Dock" = "Mostrar todo el Dock";
+"Show fewer apps" = "Mostrar menos apps";
+
+/* The menu you get by right-clicking in the donut. */
+"Recent" = "Recientes";
+"Open" = "Abrir";
+"Copy" = "Copiar";
+"Show in Finder" = "Mostrar en el Finder";
+"Empty Trash" = "Vaciar papelera";
+"Show All Windows" = "Mostrar todas las ventanas";
+"Show" = "Mostrar";
+"Hide" = "Ocultar";
+"Quit" = "Salir";
+"Force Quit" = "Forzar salida";
+"Show Badge" = "Mostrar globo";
+"Hide Badge" = "Ocultar globo";
+"Allow Window List…" = "Permitir lista de ventanas…";
+"DonutDock Settings…" = "Ajustes de DonutDock…";
+
+/* The icon in the menu bar. */
+"Update to %@…" = "Actualizar a la versión %@…";
+"Allow Full-Height Windows…" = "Permitir ventanas a toda altura…";
+"Open the Donut" = "Abrir el donut";
+"Settings…" = "Ajustes…";
+"Check for Updates…" = "Buscar actualizaciones…";
+"Quit DonutDock" = "Salir de DonutDock";
+
+/* Updates. */
+"Version %@" = "Versión %@";
+"Check for Updates" = "Buscar actualizaciones";
+"Checking…" = "Buscando…";
+"Updating…" = "Actualizando…";
+"You’re up to date" = "Tienes la última versión";
+"DonutDock %@ is available. [What’s new](%@)" = "DonutDock %@ está disponible. [Novedades](%@)";
+"Update and Restart" = "Actualizar y reiniciar";
+"Open Download Page" = "Abrir página de descarga";
+"Couldn't check for updates. %@" = "No se han podido buscar actualizaciones. %@";
+"Couldn't install the update. %@" = "No se ha podido instalar la actualización. %@";
+"This release has no download." = "Esta versión no tiene ninguna descarga.";
+"Move DonutDock to Applications and try again, or download it yourself." = "Mueve DonutDock a la carpeta Aplicaciones e inténtalo de nuevo, o descarga la actualización por tu cuenta.";
+"The download is damaged." = "La descarga está dañada.";
+"The download isn't signed by DonutDock's developer." = "La descarga no está firmada por el desarrollador de DonutDock.";
+"The download isn't version %@." = "La descarga no es la versión %@.";
+"DonutDock %@ needs macOS %@." = "DonutDock %@ necesita macOS %@.";
+"GitHub didn't answer as expected. Try again later." = "GitHub no ha respondido como se esperaba. Inténtalo de nuevo más tarde.";
+
+/* The panel next to System Settings. What's **bold** has to match what it says there. The last three are the page's name in macOS 27.3, 27.0 and 15. */
+"Allow DonutDock" = "Permite DonutDock";
+"under %@" = "en “%@”";
+"Close" = "Cerrar";
+"Click %@ at the bottom of the list." = "Haz clic en %@ al final de la lista.";
+"You may have to scroll down to it." = "Puede que tengas que desplazarte hacia abajo.";
+"Choose **DonutDock** in its menu." = "Elige **DonutDock** en el menú.";
+"Not there? Use **Choose App…**" = "¿No aparece? Usa **Seleccionar app…**";
+"Click **Override System Protections**." = "Haz clic en **Anular protecciones del sistema**.";
+"Or **Choose Apps** for just some, each set to **Always**." = "O en **Seleccionar apps** para elegir solo algunas, cada una con **Siempre**.";
+"Click **OK** on every line, then **Allow System & App Protection Override**." = "Haz clic en **Aceptar** en cada línea y luego en **Permitir anular las protecciones del sistema y las apps**.";
+"Pick **DonutDock** in that window, or drag it in from here:" = "Elige **DonutDock** en esa ventana, o arrástralo desde aquí:";
+"Then click **Add**." = "Luego haz clic en **Añadir**.";
+"Drag this into the list:" = "Arrastra esto a la lista:";
+"Turn on its switch, if it isn’t yet." = "Activa su interruptor, si aún no lo está.";
+"Used only to list and resize windows." = "Solo se usa para mostrar la lista de ventanas y cambiar su tamaño.";
+"DonutDock is allowed" = "DonutDock tiene permiso";
+"Right-click an app in the donut to see its windows." = "Haz clic con el botón derecho en una app del donut para ver sus ventanas.";
+"DonutDock, to drag into System Settings" = "DonutDock, para arrastrar a Ajustes del Sistema";
+"System & App Protection Override" = "Anulación de las protecciones del sistema y las apps";
+"Device Control and Data Access" = "Control de dispositivos y acceso a datos";
+"Accessibility" = "Accesibilidad";

@@ -20,6 +20,7 @@ struct DonutView: View {
                 label(on: canvas)
             }
         }
+        .environment(\.layoutDirection, .leftToRight)  // the corner stays where it is in languages that start on the right
         .ignoresSafeArea()
     }
 
@@ -135,7 +136,7 @@ struct DonutView: View {
             }
             .accessibilityElement()
             .accessibilityLabel(item?.name ?? "")
-            .accessibilityValue([item?.isRunning == true ? "Open" : nil, badge].compactMap(\.self).joined(separator: ", "))
+            .accessibilityValue([item?.isRunning == true ? String(localized: "app.open", defaultValue: "Open") : nil, badge].compactMap(\.self).joined(separator: ", "))
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { donut.choose(.item(slot.id)) }
     }
@@ -218,7 +219,7 @@ struct DonutView: View {
         }
     }
 
-    private func name(of action: QuickAction) -> String { action == donut.wayBack ? "Back to Apps" : action.name }
+    private func name(of action: QuickAction) -> String { action == donut.wayBack ? String(localized: "Back to Apps") : action.name }
 
     /// The name of the selected item, above it like in the Dock. In the top corners there's more room below. It makes way for the menu.
     @ViewBuilder private func label(on canvas: Canvas) -> some View {

@@ -1,0 +1,6 @@
+/* Why macOS should let DonutDock do something. macOS shows these when it asks you. */
+
+NSDownloadsFolderUsageDescription = "“ダウンロード”をクリックしたときに、最新のファイルをドーナツに表示するために使用します。";
+NSDesktopFolderUsageDescription = "フォルダをクリックしたときに、その中身をドーナツに表示するために使用します。";
+NSDocumentsFolderUsageDescription = "フォルダをクリックしたときに、その中身をドーナツに表示するために使用します。";
+NSAppleEventsUsageDescription = "ドーナツからゴミ箱を開いたり空にしたりするために使用します。DonutDockがFinderにそれ以外の操作を求めることはありません。";

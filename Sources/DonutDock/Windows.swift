@@ -149,9 +149,9 @@ enum WindowAccess {
 
     /// Where to find it, under Privacy & Security.
     static var page: String {
-        if #available(macOS 27.3, *) { return "System & App Protection Override" }
-        if #available(macOS 27, *) { return "Device Control and Data Access" }
-        return "Accessibility"
+        if #available(macOS 27.3, *) { return String(localized: "System & App Protection Override") }
+        if #available(macOS 27, *) { return String(localized: "Device Control and Data Access") }
+        return String(localized: "Accessibility")
     }
 }
 

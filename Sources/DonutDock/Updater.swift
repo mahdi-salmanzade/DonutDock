@@ -45,7 +45,7 @@ final class Updater {
             }
         } catch {
             guard state != .installing else { return }
-            state = quietly ? previous : .failed("Couldn't check for updates. \(error.localizedDescription)")
+            state = quietly ? previous : .failed(String(localized: "Couldn't check for updates. \(error.localizedDescription)"))
         }
     }
 
@@ -58,7 +58,7 @@ final class Updater {
             willRestart()
             NSApp.terminate(nil)
         } catch {
-            state = .failed("Couldn't install the update. \(error.localizedDescription)")
+            state = .failed(String(localized: "Couldn't install the update. \(error.localizedDescription)"))
         }
     }
 
@@ -73,7 +73,7 @@ final class Updater {
 
 nonisolated struct UpdateError: LocalizedError {
     let errorDescription: String?
-    init(_ message: String) { errorDescription = message }
+    init(_ message: LocalizedStringResource) { errorDescription = String(localized: message) }
 }
 
 nonisolated struct Release: Decodable, Equatable {

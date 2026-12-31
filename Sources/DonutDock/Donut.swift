@@ -482,7 +482,8 @@ final class Donut {
         let icon = CGRect(x: screenCorner.x + middle.x - size / 2, y: screenCorner.y + middle.y - size / 2, width: size, height: size)
         let place = corner.place(menu: menu.sizeWhenOpen, from: icon, in: screen.visibleFrame)
         // AppKit wants to know where the first item goes, which is below the menu's margin. An empty menu is nothing but margins.
-        let start = CGPoint(x: place.minX, y: place.maxY - NSMenu().size.height / 2)
+        // In languages that start on the right, it goes by the right side.
+        let start = CGPoint(x: menu.userInterfaceLayoutDirection == .rightToLeft ? place.maxX : place.minX, y: place.maxY - NSMenu().size.height / 2)
         menu.popUp(positioning: nil, at: view.convert(window.convertPoint(fromScreen: start), from: nil), in: view)
         isShowingMenu = false
         if isOpen { listenForEscape() }

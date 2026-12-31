@@ -1,0 +1,6 @@
+/* Why macOS should let DonutDock do something. macOS shows these when it asks you. */
+
+NSDownloadsFolderUsageDescription = "以便在你点按“下载”时，甜甜圈可以显示其中的最新文件。";
+NSDesktopFolderUsageDescription = "以便在你点按文件夹时，甜甜圈可以显示其中的内容。";
+NSDocumentsFolderUsageDescription = "以便在你点按文件夹时，甜甜圈可以显示其中的内容。";
+NSAppleEventsUsageDescription = "以便你可以从甜甜圈中打开和清倒废纸篓。除此之外，DonutDock不会向“访达”请求任何其他操作。";

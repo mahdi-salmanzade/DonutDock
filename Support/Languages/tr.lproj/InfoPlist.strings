@@ -1,0 +1,6 @@
+/* Why macOS should let DonutDock do something. macOS shows these when it asks you. */
+
+NSDownloadsFolderUsageDescription = "İndirilenler’i tıkladığınızda donutun en son dosyaları gösterebilmesi için.";
+NSDesktopFolderUsageDescription = "Bir klasörünüzü tıkladığınızda donutun içindekileri gösterebilmesi için.";
+NSDocumentsFolderUsageDescription = "Bir klasörünüzü tıkladığınızda donutun içindekileri gösterebilmesi için.";
+NSAppleEventsUsageDescription = "Çöp Sepeti’ni donuttan açıp boşaltabilmeniz için. DonutDock Finder’dan başka bir şey istemez.";

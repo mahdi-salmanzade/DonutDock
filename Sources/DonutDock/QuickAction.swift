@@ -15,16 +15,16 @@ nonisolated enum QuickAction: String, CaseIterable, Identifiable {
 
     var name: String {
         switch self {
-        case .downloads: "Downloads"
-        case .spotlight: "Spotlight"
-        case .systemSettings: "System Settings"
-        case .apps: "Apps"
-        case .screenshot: "Screenshot"
-        case .missionControl: "Mission Control"
-        case .showDesktop: "Show Desktop"
-        case .darkMode: "Dark Mode"
-        case .airDrop: "AirDrop"
-        case .lockScreen: "Lock Screen"
+        case .downloads: String(localized: "Downloads")
+        case .spotlight: String(localized: "Spotlight")
+        case .systemSettings: String(localized: "System Settings")
+        case .apps: String(localized: "Apps")
+        case .screenshot: String(localized: "Screenshot")
+        case .missionControl: String(localized: "Mission Control")
+        case .showDesktop: String(localized: "Show Desktop")
+        case .darkMode: String(localized: "Dark Mode")
+        case .airDrop: String(localized: "AirDrop")
+        case .lockScreen: String(localized: "Lock Screen")
         }
     }
 
@@ -71,12 +71,12 @@ extension QuickAction {
         case .darkMode: SystemFunctions.toggleDarkMode()
         case .lockScreen: SystemFunctions.lockScreen()
         case .systemSettings, .apps, .screenshot, .missionControl, .showDesktop, .airDrop:
-            guard let app else { return log.error("There's no app for \(name, privacy: .public)") }
+            guard let app else { return log.error("There's no app for \(rawValue, privacy: .public)") }
             let configuration = NSWorkspace.OpenConfiguration()
             configuration.addsToRecentItems = false
             if self == .showDesktop { configuration.arguments = ["1"] }  // Mission Control's own way to be told
-            NSWorkspace.shared.openApplication(at: app, configuration: configuration) { [name] _, error in
-                if let error { log.error("Couldn't open \(name, privacy: .public): \(error.localizedDescription, privacy: .public)") }
+            NSWorkspace.shared.openApplication(at: app, configuration: configuration) { [rawValue] _, error in
+                if let error { log.error("Couldn't open \(rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)") }
             }
         }
     }

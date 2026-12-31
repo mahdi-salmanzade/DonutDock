@@ -1,0 +1,6 @@
+/* Why macOS should let DonutDock do something. macOS shows these when it asks you. */
+
+NSDownloadsFolderUsageDescription = "다운로드를 클릭하면 도넛에 최신 파일을 표시할 수 있습니다.";
+NSDesktopFolderUsageDescription = "폴더를 클릭하면 도넛에 폴더에 있는 항목을 표시할 수 있습니다.";
+NSDocumentsFolderUsageDescription = "폴더를 클릭하면 도넛에 폴더에 있는 항목을 표시할 수 있습니다.";
+NSAppleEventsUsageDescription = "도넛에서 휴지통을 열고 비울 수 있습니다. DonutDock은 Finder에 그 외의 다른 작업을 요청하지 않습니다.";

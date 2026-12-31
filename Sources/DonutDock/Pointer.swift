@@ -87,10 +87,10 @@ nonisolated extension Corner {
 
     var name: String {
         switch self {
-        case .bottomLeft: "bottom-left"
-        case .bottomRight: "bottom-right"
-        case .topLeft: "top-left"
-        case .topRight: "top-right"
+        case .bottomLeft: String(localized: "bottom-left")
+        case .bottomRight: String(localized: "bottom-right")
+        case .topLeft: String(localized: "top-left")
+        case .topRight: String(localized: "top-right")
         }
     }
 }

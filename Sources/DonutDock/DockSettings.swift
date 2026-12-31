@@ -97,10 +97,10 @@ final class DockSettings {
     func systemAction(in corner: Corner) -> String? {
         // With a modifier set, the corner does nothing unless that key is held down, so it isn't in the way.
         guard (dock.object(forKey: corner.dockKey.replacing("-corner", with: "-modifier")) as? Int ?? 0) == 0 else { return nil }
-        return (original(corner.dockKey) as? Int).flatMap { Self.cornerActions[$0] }
+        return (original(corner.dockKey) as? Int).flatMap { Self.cornerActions[$0] }.map { String(localized: $0) }
     }
 
-    private static let cornerActions = [
+    private static let cornerActions: [Int: LocalizedStringResource] = [
         2: "open Mission Control", 3: "show application windows", 4: "show the desktop", 5: "start the screen saver",
         6: "keep the screen saver off", 10: "put the display to sleep", 11: "open Apps", 12: "open Notification Center",
         13: "lock the screen", 14: "make a Quick Note",

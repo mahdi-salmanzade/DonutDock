@@ -84,9 +84,9 @@ extension NSMenu {
     /// `done` closes the donut.
     func addItems(for recents: [RecentItem], done: @escaping () -> Void) {
         guard !recents.isEmpty else { return }
-        addItem(.sectionHeader(title: "Recent"))
+        addItem(.sectionHeader(title: String(localized: "Recent")))
         for recent in recents {
-            let item = addItem(recent.name.shortened(to: 60)) {
+            let item = addItem(verbatim: recent.name.shortened(to: 60)) {
                 done()
                 Task { await recent.open() }
             }

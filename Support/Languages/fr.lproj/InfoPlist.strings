@@ -1,0 +1,6 @@
+/* Why macOS should let DonutDock do something. macOS shows these when it asks you. */
+
+NSDownloadsFolderUsageDescription = "Pour que le donut puisse afficher vos derniers fichiers lorsque vous cliquez sur Téléchargements.";
+NSDesktopFolderUsageDescription = "Pour que le donut puisse afficher le contenu d’un dossier lorsque vous cliquez dessus.";
+NSDocumentsFolderUsageDescription = "Pour que le donut puisse afficher le contenu d’un dossier lorsque vous cliquez dessus.";
+NSAppleEventsUsageDescription = "Pour que vous puissiez ouvrir et vider la corbeille depuis le donut. DonutDock ne demande rien d’autre au Finder.";

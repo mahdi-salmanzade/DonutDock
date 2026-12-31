@@ -100,7 +100,13 @@ private extension NSRunningApplication {
 
 extension NSMenu {
     @discardableResult
-    func addItem(_ title: String, run: @escaping () -> Void) -> NSMenuItem {
+    func addItem(_ title: LocalizedStringResource, run: @escaping () -> Void) -> NSMenuItem {
+        addItem(verbatim: String(localized: title), run: run)
+    }
+
+    /// For titles that aren't ours to translate, such as a window's.
+    @discardableResult
+    func addItem(verbatim title: String, run: @escaping () -> Void) -> NSMenuItem {
         let action = MenuAction(run)
         let item = NSMenuItem(title: title, action: #selector(MenuAction.run), keyEquivalent: "")
         item.target = action

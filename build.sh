@@ -23,6 +23,7 @@ APP=build/DonutDock.app
 rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$(swift build "${FLAGS[@]}" --show-bin-path)/DonutDock" "$APP/Contents/MacOS/"
 cp Support/Info.plist "$APP/Contents/"
+cp -R Support/Languages/*.lproj "$APP/Contents/Resources/"
 
 # A glass icon for macOS 26 and later, and a plain one for macOS 15.
 xcrun actool "$PWD/Support/AppIcon.icon" --compile "$PWD/$APP/Contents/Resources" --app-icon AppIcon --platform macosx \

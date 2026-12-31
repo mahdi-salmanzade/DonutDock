@@ -166,6 +166,7 @@ private final class GuideHostingView: NSHostingView<GuideView> {
 
 private struct GuideView: View {
     let guide: PermissionGuide
+    @Environment(\.layoutDirection) private var textDirection
 
     /// Room around the glass for its shadow.
     static let margin: CGFloat = 32
@@ -177,6 +178,7 @@ private struct GuideView: View {
         VStack(alignment: .leading, spacing: 14) {
             if guide.windows.access == .none { steps } else { done }
         }
+        .environment(\.layoutDirection, textDirection)
         .font(.system(size: 13))
         .fixedSize(horizontal: false, vertical: true)
         .padding(18)
@@ -188,6 +190,7 @@ private struct GuideView: View {
         .animation(guide.isAnimated ? (guide.isOpen ? .grow : .shrink) : nil, value: guide.isOpen)
         .padding(Self.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isTrailing ? .leading : .trailing)
+        .environment(\.layoutDirection, .leftToRight)  // so it's still next to the window in languages that start on the right
     }
 
     @ViewBuilder private var steps: some View {
@@ -259,6 +262,7 @@ private struct AppTile: View {
             Spacer(minLength: 0)
             if !isTrailing { arrow }
         }
+        .environment(\.layoutDirection, .leftToRight)
         .padding(.vertical, 8)
         .padding(.horizontal, 12)
         .background(.primary.opacity(isHovered ? 0.22 : 0.14), in: .rect(cornerRadius: 14))

@@ -15,6 +15,7 @@ Swaps the Dock for a donut in the corner of your screen.
 - Right-click an app to pick one of its windows or recent files, see all its windows side by side, hide it or quit it
 - Windows get the space the Dock used to take, and fly to your corner when you minimize them
 - Liquid Glass on macOS 26 and later, frosted glass before that
+- Speaks English, Chinese (Simplified and Traditional), Japanese, Korean, Russian, German, French, Spanish, Brazilian Portuguese, Italian, Turkish and Arabic
 - Updates itself from GitHub Releases when you click **Update and Restart**
 
 Quit it and the Dock is back, just as it was.
@@ -73,11 +74,14 @@ macOS warns that an app you allow this could see and do far more than that, and 
 - Which apps you use most is worked out on your Mac, and stays there.
 - The donut's glass is as clear or as tinted as you've set Liquid Glass in System Settings.
 - With **Reduce Motion** on, the donut fades instead of moving. To have that in DonutDock only, turn off **Animations** in its settings.
+- It's in the language of your Mac. To have it in another one, add DonutDock in System Settings, under General → Language & Region → Applications.
 - It asks GitHub for the latest version when it opens and once a day. Nothing about you is sent, and nothing is installed until you click. Updates must be signed by the same developer or they're refused.
 
 ## Development
 
 `swift test` runs the tests and `./build.sh` makes `build/DonutDock.app`. `./build.sh --release` makes the signed zip for Releases.
+
+The texts are in [`Support/Languages`](Support/Languages), with the English on the left and the translation on the right. If something reads oddly in your language, that's the place to fix it. To add a language, copy `en.lproj`, name it after the language and translate the right side. Names of things in macOS should be the ones that macOS itself uses. When you add a text to the app, add it to every language too, or it shows up in English. `swift test` checks that no language misses any.
 
 To publish an update, raise both versions in `Support/Info.plist`, run `NOTARY_PROFILE=<profile> ./build.sh --release` and attach `build/DonutDock-<version>.zip` to a GitHub release tagged `v<version>`. The app looks for exactly that tag and file name, and skips drafts and pre-releases. Then put the new `version` and `sha256` in the [Homebrew cask](https://github.com/mahdi-salmanzade/homebrew-tap/blob/main/Casks/donutdock.rb): `shasum -a 256 build/DonutDock-<version>.zip` prints the second one.
 

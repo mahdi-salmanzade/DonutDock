@@ -57,7 +57,7 @@ extension NSMenu {
     /// Lists `windows` the way the Dock does. `done` closes the donut.
     func addItems(for windows: [AppWindow], done: @escaping () -> Void) {
         for window in windows {
-            let item = addItem(window.title.shortened(to: 60)) {
+            let item = addItem(verbatim: window.title.shortened(to: 60)) {
                 done()
                 Task { await window.show() }
             }

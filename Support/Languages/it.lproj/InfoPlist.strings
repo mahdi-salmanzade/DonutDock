@@ -1,0 +1,6 @@
+/* Why macOS should let DonutDock do something. macOS shows these when it asks you. */
+
+NSDownloadsFolderUsageDescription = "Così la ciambella può mostrare i file più recenti quando fai clic su Download.";
+NSDesktopFolderUsageDescription = "Così la ciambella può mostrare il contenuto di una cartella quando ci fai clic.";
+NSDocumentsFolderUsageDescription = "Così la ciambella può mostrare il contenuto di una cartella quando ci fai clic.";
+NSAppleEventsUsageDescription = "Così puoi aprire e svuotare il Cestino dalla ciambella. DonutDock non chiede altro al Finder.";

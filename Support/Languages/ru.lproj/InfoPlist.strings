@@ -1,0 +1,6 @@
+/* Why macOS should let DonutDock do something. macOS shows these when it asks you. */
+
+NSDownloadsFolderUsageDescription = "Чтобы при нажатии «Загрузок» пончик мог показывать последние файлы из этой папки.";
+NSDesktopFolderUsageDescription = "Чтобы при нажатии папки пончик мог показывать, что в ней находится.";
+NSDocumentsFolderUsageDescription = "Чтобы при нажатии папки пончик мог показывать, что в ней находится.";
+NSAppleEventsUsageDescription = "Чтобы открывать и очищать Корзину из пончика. Больше DonutDock ни о чем не просит Finder.";

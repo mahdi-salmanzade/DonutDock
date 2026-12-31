@@ -47,7 +47,7 @@ nonisolated extension DockItem {
     }
 
     static var trash: DockItem {
-        DockItem(id: "trash", name: "Trash", url: .trashDirectory, kind: .trash)
+        DockItem(id: "trash", name: String(localized: "Trash"), url: .trashDirectory, kind: .trash)
     }
 
     /// We're always in the donut ourselves, as the way to the settings.

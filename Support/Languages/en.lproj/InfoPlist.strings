@@ -1,0 +1,6 @@
+/* Why macOS should let DonutDock do something. macOS shows these when it asks you. */
+
+NSDownloadsFolderUsageDescription = "So the donut can show the latest files in it when you click Downloads.";
+NSDesktopFolderUsageDescription = "So the donut can show what’s in a folder of yours when you click it.";
+NSDocumentsFolderUsageDescription = "So the donut can show what’s in a folder of yours when you click it.";
+NSAppleEventsUsageDescription = "So you can open and empty the Trash from the donut. DonutDock asks the Finder for nothing else.";

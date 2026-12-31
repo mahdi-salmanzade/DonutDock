@@ -1,0 +1,6 @@
+/* Why macOS should let DonutDock do something. macOS shows these when it asks you. */
+
+NSDownloadsFolderUsageDescription = "حتى يتمكن الدونات من عرض أحدث الملفات عند النقر على التنزيلات.";
+NSDesktopFolderUsageDescription = "حتى يتمكن الدونات من عرض محتوى أحد مجلداتك عند النقر عليه.";
+NSDocumentsFolderUsageDescription = "حتى يتمكن الدونات من عرض محتوى أحد مجلداتك عند النقر عليه.";
+NSAppleEventsUsageDescription = "حتى تتمكن من فتح سلة المهملات وإفراغها من الدونات. لا يطلب DonutDock أي شيء آخر من فايندر.";

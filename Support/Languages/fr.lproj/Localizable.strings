@@ -1,0 +1,155 @@
+/* French. The text in the app comes first, then what it says in this language. %@ and %lld stand for a name or a number, and **this** is bold. */
+
+/* The first time DonutDock opens. */
+"Swap the Dock for a donut" = "Remplacez le Dock par un donut";
+"Point at the %@ corner of the screen for your apps, and click the arrow for the whole Dock." = "Placez le pointeur dans le coin %@ de l’écran pour voir vos apps, et cliquez sur la flèche pour voir tout le Dock.";
+"Your Mac uses this corner to %@. DonutDock will use it instead, unless you pick another." = "Votre Mac utilise ce coin pour « %@ ». DonutDock l’utilisera à la place, sauf si vous en choisissez un autre.";
+"Windows get to use the Dock’s space too, once you allow that in System Settings." = "Les fenêtres peuvent aussi occuper la place du Dock, si vous l’autorisez dans Réglages Système.";
+"Quit DonutDock and the Dock is back, just as it was." = "Quittez DonutDock et le Dock revient, exactement comme avant.";
+"Open DonutDock when you log in" = "Ouvrir DonutDock à l’ouverture de session";
+"Keep the Dock" = "Garder le Dock";
+"Hide the Dock" = "Masquer le Dock";
+
+/* Corners. The first four go where it says "%@ corner". */
+"bottom-left" = "inférieur gauche";
+"bottom-right" = "inférieur droit";
+"top-left" = "supérieur gauche";
+"top-right" = "supérieur droit";
+"Corner" = "Coin";
+"Open from the %@ corner" = "Ouvrir depuis le coin %@";
+"Point at the %@ corner to open the donut." = "Placez le pointeur dans le coin %@ pour ouvrir le donut.";
+"Until you quit DonutDock, this corner won’t %@." = "Tant que DonutDock est ouvert, « %@ » est suspendu dans ce coin.";
+
+/* What macOS can do in a corner. These go into "Your Mac uses this corner to %@" and "this corner won’t %@". Other languages use the names from System Settings, under Hot Corners. */
+"open Mission Control" = "Mission Control";
+"show application windows" = "Fenêtres de l’application";
+"show the desktop" = "Bureau";
+"start the screen saver" = "Lancer l’économiseur";
+"keep the screen saver off" = "Désactiver l’économiseur";
+"put the display to sleep" = "Mettre le moniteur en veille";
+"open Apps" = "Apps";
+"open Notification Center" = "Centre de notifications";
+"lock the screen" = "Verrouiller l’écran";
+"make a Quick Note" = "Note rapide";
+
+/* Settings. */
+"Back to the corner for the whole Dock" = "Retour dans le coin pour voir tout le Dock";
+"Leave the arrow’s circle, then go back to the corner." = "Sortez du cercle de la flèche, puis revenez dans le coin.";
+"Keyboard shortcut" = "Raccourci clavier";
+"Opens the donut too. Use the arrow keys and Return, and Tab for the whole Dock." = "Ouvre aussi le donut. Utilisez les flèches et la touche Retour, et Tab pour voir tout le Dock.";
+"Record…" = "Enregistrer…";
+"Press the keys…" = "Appuyez sur les touches…";
+"Record a shortcut" = "Enregistrer un raccourci";
+"Remove the shortcut" = "Supprimer le raccourci";
+"Shortcut: %@" = "Raccourci : %@";
+"Space" = "Espace";
+"It comes back when you quit DonutDock." = "Il revient quand vous quittez DonutDock.";
+"Full-height windows" = "Fenêtres en pleine hauteur";
+"Windows that stopped at the Dock use its space too." = "Les fenêtres qui s’arrêtaient au Dock occupent aussi sa place.";
+"Windows that stopped at the Dock use its space too, in the apps you allowed." = "Les fenêtres qui s’arrêtaient au Dock occupent aussi sa place, dans les apps que vous avez autorisées.";
+"DonutDock needs your OK to resize other apps’ windows, to list them when you right-click an app, and to open Spotlight." = "DonutDock a besoin de votre accord pour redimensionner les fenêtres des autres apps, en afficher la liste lorsque vous faites un clic droit sur une app et ouvrir Spotlight.";
+"Allow in System Settings…" = "Autoriser dans Réglages Système…";
+"Animations" = "Animations";
+"Off because Reduce Motion is on in System Settings." = "Désactivées, car « Réduire les animations » est activé dans Réglages Système.";
+"Open at login" = "Ouvrir avec la session";
+"While this is off, the Dock is back after a restart." = "Si cette option est désactivée, le Dock revient après un redémarrage.";
+"Allow DonutDock under Login Items in System Settings." = "Autorisez DonutDock sous « Ouverture » dans Réglages Système.";
+"macOS wouldn’t change this. %@" = "macOS n’a pas pu modifier ce réglage. %@";
+
+/* Settings: the Downloads folder. */
+"Downloads folder" = "Dossier Téléchargements";
+"The donut can show your latest files." = "Le donut peut afficher vos derniers fichiers.";
+"Allow DonutDock to look inside, and the donut can show your latest files." = "Autorisez DonutDock à consulter ce dossier et le donut pourra afficher vos derniers fichiers.";
+"DonutDock may not look inside, so it opens in the Finder." = "DonutDock n’est pas autorisé à consulter ce dossier, qui s’ouvre donc dans le Finder.";
+"Allowed" = "Autorisé";
+"Allow…" = "Autoriser…";
+"Open System Settings…" = "Réglages Système…";
+
+/* Quick actions. There's room for two short lines under each button. The names are the ones macOS uses. */
+"Quick actions" = "Actions rapides";
+"Buttons around the arrow. Pick up to %lld." = "Boutons autour de la flèche. Choisissez-en jusqu’à %lld.";
+"There’s room for %lld. Click one to take it out." = "Il y a de la place pour %lld boutons. Cliquez sur l’un d’eux pour le retirer.";
+"Downloads" = "Télécharge­ments";
+"Spotlight" = "Spotlight";
+"System Settings" = "Réglages Système";
+"Apps" = "Apps";
+"Screenshot" = "Capture d’écran";
+"Mission Control" = "Mission Control";
+"Show Desktop" = "Afficher le bureau";
+"Dark Mode" = "Mode sombre";
+"AirDrop" = "AirDrop";
+"Lock Screen" = "Verrouiller l’écran";
+
+/* The donut. "app.open" is what VoiceOver says of an app that's running. */
+"Trash" = "Corbeille";
+"Open in Finder" = "Ouvrir dans le Finder";
+"Back to Apps" = "Retour aux apps";
+"app.open" = "Ouverte";
+"Show the whole Dock" = "Afficher tout le Dock";
+"Show fewer apps" = "Afficher moins d’apps";
+
+/* The menu you get by right-clicking in the donut. */
+"Recent" = "Récents";
+"Open" = "Ouvrir";
+"Copy" = "Copier";
+"Show in Finder" = "Afficher dans le Finder";
+"Empty Trash" = "Vider la corbeille";
+"Show All Windows" = "Afficher toutes les fenêtres";
+"Show" = "Afficher";
+"Hide" = "Masquer";
+"Quit" = "Quitter";
+"Force Quit" = "Forcer à quitter";
+"Show Badge" = "Afficher la pastille";
+"Hide Badge" = "Masquer la pastille";
+"Allow Window List…" = "Autoriser la liste des fenêtres…";
+"DonutDock Settings…" = "Réglages de DonutDock…";
+
+/* The icon in the menu bar. */
+"Update to %@…" = "Mettre à jour vers la version %@…";
+"Allow Full-Height Windows…" = "Autoriser les fenêtres en pleine hauteur…";
+"Open the Donut" = "Ouvrir le donut";
+"Settings…" = "Réglages…";
+"Check for Updates…" = "Rechercher les mises à jour…";
+"Quit DonutDock" = "Quitter DonutDock";
+
+/* Updates. */
+"Version %@" = "Version %@";
+"Check for Updates" = "Rechercher les mises à jour";
+"Checking…" = "Recherche…";
+"Updating…" = "Mise à jour…";
+"You’re up to date" = "Vous avez la dernière version";
+"DonutDock %@ is available. [What’s new](%@)" = "DonutDock %@ est disponible. [Nouveautés](%@)";
+"Update and Restart" = "Mettre à jour et redémarrer";
+"Open Download Page" = "Ouvrir la page de téléchargement";
+"Couldn't check for updates. %@" = "Impossible de rechercher les mises à jour. %@";
+"Couldn't install the update. %@" = "Impossible d’installer la mise à jour. %@";
+"This release has no download." = "Cette version ne contient aucun fichier à télécharger.";
+"Move DonutDock to Applications and try again, or download it yourself." = "Placez DonutDock dans le dossier Applications et réessayez, ou téléchargez la mise à jour vous-même.";
+"The download is damaged." = "Le fichier téléchargé est endommagé.";
+"The download isn't signed by DonutDock's developer." = "Le fichier téléchargé n’est pas signé par le développeur de DonutDock.";
+"The download isn't version %@." = "Le fichier téléchargé n’est pas la version %@.";
+"DonutDock %@ needs macOS %@." = "DonutDock %@ nécessite macOS %@.";
+"GitHub didn't answer as expected. Try again later." = "GitHub n’a pas répondu comme prévu. Réessayez plus tard.";
+
+/* The panel next to System Settings. What's **bold** has to match what it says there. The last three are the page's name in macOS 27.3, 27.0 and 15. */
+"Allow DonutDock" = "Autorisez DonutDock";
+"under %@" = "sous « %@ »";
+"Close" = "Fermer";
+"Click %@ at the bottom of the list." = "Cliquez sur %@ en bas de la liste.";
+"You may have to scroll down to it." = "Vous devrez peut-être faire défiler la page.";
+"Choose **DonutDock** in its menu." = "Choisissez **DonutDock** dans le menu.";
+"Not there? Use **Choose App…**" = "Il n’y est pas ? Utilisez **Choisir une app…**";
+"Click **Override System Protections**." = "Cliquez sur **Ignorer les protections système**.";
+"Or **Choose Apps** for just some, each set to **Always**." = "Ou sur **Choisir des apps** pour n’en choisir que certaines, réglées chacune sur **Toujours**.";
+"Click **OK** on every line, then **Allow System & App Protection Override**." = "Cliquez sur **OK** à chaque ligne, puis sur **Permettre d’ignorer les protections du système et des apps**.";
+"Pick **DonutDock** in that window, or drag it in from here:" = "Choisissez **DonutDock** dans cette fenêtre, ou faites-le glisser depuis ici :";
+"Then click **Add**." = "Cliquez ensuite sur **Ajouter**.";
+"Drag this into the list:" = "Faites glisser ceci dans la liste :";
+"Turn on its switch, if it isn’t yet." = "Activez son interrupteur s’il ne l’est pas encore.";
+"Used only to list and resize windows." = "Sert uniquement à lister et à redimensionner les fenêtres.";
+"DonutDock is allowed" = "DonutDock est autorisé";
+"Right-click an app in the donut to see its windows." = "Faites un clic droit sur une app du donut pour voir ses fenêtres.";
+"DonutDock, to drag into System Settings" = "DonutDock, à faire glisser dans Réglages Système";
+"System & App Protection Override" = "Ignorer les protections du système et des apps";
+"Device Control and Data Access" = "Contrôle de l’appareil et accès aux données";
+"Accessibility" = "Accessibilité";
