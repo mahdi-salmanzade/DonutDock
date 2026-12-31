@@ -45,7 +45,7 @@ final class Updater {
             }
         } catch {
             guard state != .installing else { return }
-            state = quietly ? previous : .failed(String(localized: "Couldn't check for updates. \(error.localizedDescription)"))
+            state = quietly ? previous : .failed(String(localized: "Couldn’t check for updates. \(error.localizedDescription)"))
         }
     }
 
@@ -58,7 +58,7 @@ final class Updater {
             willRestart()
             NSApp.terminate(nil)
         } catch {
-            state = .failed(String(localized: "Couldn't install the update. \(error.localizedDescription)"))
+            state = .failed(String(localized: "Couldn’t install the update. \(error.localizedDescription)"))
         }
     }
 
@@ -109,11 +109,11 @@ nonisolated struct Release: Decodable, Equatable {
 
     /// Downloads this release, checks it's really ours, and swaps it in for `app`. If anything fails, `app` is untouched.
     @concurrent func install(over app: URL) async throws {
-        guard let zip else { throw UpdateError("This release has no download.") }
+        guard let zip else { throw UpdateError("No download is available for this release.") }
         let files = FileManager.default
         // Running straight from Downloads, macOS may use a hidden read-only copy that can't be replaced.
         guard !app.path.contains("/AppTranslocation/"), files.isWritableFile(atPath: app.deletingLastPathComponent().path) else {
-            throw UpdateError("Move DonutDock to Applications and try again, or download it yourself.")
+            throw UpdateError("Move DonutDock to the Applications folder and try again, or download the update manually.")
         }
         // A scratch folder on the same disk as the app, so the final swap is a rename.
         let folder = try files.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: app, create: true)
@@ -128,7 +128,7 @@ nonisolated struct Release: Decodable, Equatable {
         ditto.arguments = ["-x", "-k", download.path, folder.path]
         try ditto.run()
         ditto.waitUntilExit()
-        guard ditto.terminationStatus == 0 else { throw UpdateError("The download is damaged.") }
+        guard ditto.terminationStatus == 0 else { throw UpdateError("The downloaded file is damaged.") }
 
         let new = folder.appending(path: "DonutDock.app")
         try verify(new)
@@ -149,14 +149,14 @@ nonisolated struct Release: Decodable, Equatable {
         guard SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code,
               SecRequirementCreateWithString(ours as CFString, [], &requirement) == errSecSuccess, let requirement,
               SecStaticCodeCheckValidity(code, flags, requirement) == errSecSuccess else {
-            throw UpdateError("The download isn't signed by DonutDock's developer.")
+            throw UpdateError("Couldn’t verify the developer’s signature on this update.")
         }
         let info = NSDictionary(contentsOf: app.appending(path: "Contents/Info.plist"))
         guard info?["CFBundleShortVersionString"] as? String == version else {
-            throw UpdateError("The download isn't version \(version).")
+            throw UpdateError("The downloaded app isn’t version \(version).")
         }
         if let minimum = info?["LSMinimumSystemVersion"] as? String, !Self.canOpen(needing: minimum) {
-            throw UpdateError("DonutDock \(version) needs macOS \(minimum).")
+            throw UpdateError("DonutDock \(version) requires macOS \(minimum) or later.")
         }
     }
 
@@ -166,7 +166,7 @@ nonisolated struct Release: Decodable, Equatable {
 
     private static func checkStatus(_ response: URLResponse) throws {
         guard let status = (response as? HTTPURLResponse)?.statusCode, status == 200 else {
-            throw UpdateError("GitHub didn't answer as expected. Try again later.")
+            throw UpdateError("GitHub returned an unexpected response. Try again later.")
         }
     }
 }

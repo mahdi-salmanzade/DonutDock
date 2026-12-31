@@ -93,14 +93,14 @@ struct SettingsView: View {
         VStack(spacing: 20) {
             VStack(spacing: 8) {
                 Text("Swap the Dock for a donut").font(.title2.weight(.semibold))
-                Text("Point at the \(preferences.corner.name) corner of the screen for your apps, and click the arrow for the whole Dock.")
+                Text("Move the pointer to the \(preferences.corner.name) corner of the screen to see your apps. Click the arrow to see the whole Dock.")
                 if let action = dock.systemAction(in: preferences.corner) {
-                    Text("Your Mac uses this corner to \(action). DonutDock will use it instead, unless you pick another.")
+                    Text("Your Mac uses this corner to \(action). DonutDock will pause that action unless you choose another corner.")
                 }
                 if !dock.hidesItself {
-                    Text("Windows get to use the Dock’s space too, once you allow that in System Settings.")
+                    Text("With your permission in System Settings, windows can fill the space left by the Dock.")
                 }
-                Text("Quit DonutDock and the Dock is back, just as it was.").foregroundStyle(.secondary)
+                Text("Quitting DonutDock restores your Dock.").foregroundStyle(.secondary)
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -129,7 +129,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 14) {
             updateNotice
             VStack(spacing: 4) {
-                Text("Point at the \(preferences.corner.name) corner to open the donut.")
+                Text("Move the pointer to the \(preferences.corner.name) corner to open the donut.")
                 if let action = dock.systemAction(in: preferences.corner) {
                     Text("Until you quit DonutDock, this corner won’t \(action).").foregroundStyle(.secondary)
                 }
@@ -139,22 +139,22 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity)
 
             Divider()
-            row("Back to the corner for the whole Dock", detail: "Leave the arrow’s circle, then go back to the corner.") {
-                Toggle("Back to the corner for the whole Dock", isOn: $preferences.rollsOutFromCorner)
+            row("Return to the corner for the whole Dock", detail: "Move the pointer out of the arrow’s circle, then back to the corner.") {
+                Toggle("Return to the corner for the whole Dock", isOn: $preferences.rollsOutFromCorner)
             }
-            row("Keyboard shortcut", detail: "Opens the donut too. Use the arrow keys and Return, and Tab for the whole Dock.") {
+            row("Keyboard shortcut", detail: "Opens the donut. Use the arrow keys to select an item, Return to open it, and Tab to show the whole Dock.") {
                 ShortcutRecorder(shortcut: $preferences.shortcut)
             }
             QuickActionPicker(preferences: preferences)
             downloads
-            row("Hide the Dock", detail: "It comes back when you quit DonutDock.") {
+            row("Hide the Dock", detail: "The Dock returns when you quit DonutDock.") {
                 Toggle("Hide the Dock", isOn: $preferences.hidesDock)
             }
-            row("Full-height windows", detail: windows.access == .someApps ? "Windows that stopped at the Dock use its space too, in the apps you allowed." : "Windows that stopped at the Dock use its space too.") {
-                Toggle("Full-height windows", isOn: $preferences.fillsScreen).disabled(!preferences.hidesDock)
+            row("Extend windows to the screen edge", detail: windows.access == .someApps ? "In apps you allow, windows that reach the Dock expand to fill its space." : "Windows that reach the Dock expand to fill its space.") {
+                Toggle("Extend windows to the screen edge", isOn: $preferences.fillsScreen).disabled(!preferences.hidesDock)
             }
             if windows.needsPermission { permissionNotice }
-            row("Animations", detail: reduceMotion ? "Off because Reduce Motion is on in System Settings." : nil) {
+            row("Animations", detail: reduceMotion ? "Animations are off because Reduce Motion is on in System Settings." : nil) {
                 Toggle("Animations", isOn: reduceMotion ? .constant(false) : $preferences.wantsAnimations).disabled(reduceMotion)
             }
             row("Open at login", detail: loginDetail) {
@@ -168,15 +168,15 @@ struct SettingsView: View {
 
     private var loginDetail: LocalizedStringKey? {
         if let loginProblem { return "\(loginProblem)" }
-        return opensAtLogin || !preferences.hidesDock ? nil : "While this is off, the Dock is back after a restart."
+        return opensAtLogin || !preferences.hidesDock ? nil : "The Dock returns after a restart unless DonutDock opens at login."
     }
 
     /// Allowing it here saves the user the question in the middle of using the donut.
     private var downloads: some View {
         let detail: LocalizedStringKey = switch downloadsAccess {
-        case .allowed: "The donut can show your latest files."
-        case .notAsked: "Allow DonutDock to look inside, and the donut can show your latest files."
-        case .refused: "DonutDock may not look inside, so it opens in the Finder."
+        case .allowed: "The donut can show your latest downloads."
+        case .notAsked: "Allow access to show your latest downloads in the donut."
+        case .refused: "Without access, DonutDock opens Downloads in Finder."
         }
         return row("Downloads folder", detail: detail) {
             switch downloadsAccess {
@@ -202,7 +202,7 @@ struct SettingsView: View {
     }
 
     private var permissionNotice: some View {
-        notice("DonutDock needs your OK to resize other apps’ windows, to list them when you right-click an app, and to open Spotlight.",
+        notice("DonutDock needs permission to resize windows and open Spotlight. This also lets you right-click an app to see its windows and recent files.",
                button: "Allow in System Settings…", color: .yellow) { guide.start() }
     }
 
@@ -224,7 +224,7 @@ struct SettingsView: View {
             try LoginItem.set(isOn)
             loginProblem = nil
         } catch {
-            loginProblem = String(localized: "macOS wouldn’t change this. \(error.localizedDescription)")
+            loginProblem = String(localized: "macOS couldn’t change this setting. \(error.localizedDescription)")
         }
         opensAtLogin = LoginItem.isOn
         if isOn, LoginItem.needsApproval {
@@ -238,7 +238,7 @@ struct SettingsView: View {
     @ViewBuilder private var updateNotice: some View {
         switch updater.state {
         case .available(let release):
-            notice("DonutDock \(release.version) is available. [What’s new](\(release.htmlUrl.absoluteString))", button: "Update and Restart", color: .accentColor) {
+            notice("DonutDock \(release.version) is available. [What’s new](\(release.htmlUrl.absoluteString))", button: "Update and Relaunch", color: .accentColor) {
                 Task { await updater.install(release) }
             }
         case .failed(let message):
@@ -301,7 +301,7 @@ private struct QuickActionPicker: View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Quick actions")
-                Text(isFull ? "There’s room for \(QuickAction.most). Click one to take it out." : "Buttons around the arrow. Pick up to \(QuickAction.most).")
+                Text(isFull ? "You’ve reached the limit of \(QuickAction.most) buttons. Click one again to remove it." : "Choose up to \(QuickAction.most) buttons to show around the arrow.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0, alignment: .top), count: 5), spacing: 10) {

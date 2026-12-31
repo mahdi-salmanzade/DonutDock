@@ -136,7 +136,7 @@ struct DonutView: View {
             }
             .accessibilityElement()
             .accessibilityLabel(item?.name ?? "")
-            .accessibilityValue([item?.isRunning == true ? String(localized: "app.open", defaultValue: "Open") : nil, badge].compactMap(\.self).joined(separator: ", "))
+            .accessibilityValue([item?.isRunning == true ? String(localized: "app.open", defaultValue: "Running") : nil, badge].compactMap(\.self).joined(separator: ", "))
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { donut.choose(.item(slot.id)) }
     }

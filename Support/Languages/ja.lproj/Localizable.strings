@@ -2,10 +2,10 @@
 
 /* The first time DonutDock opens. */
 "Swap the Dock for a donut" = "Dockをドーナツに変えましょう";
-"Point at the %@ corner of the screen for your apps, and click the arrow for the whole Dock." = "画面の%@のコーナーにポインタを合わせるとアプリが表示され、矢印をクリックするとDock全体が表示されます。";
-"Your Mac uses this corner to %@. DonutDock will use it instead, unless you pick another." = "このコーナーは現在、Macの“%@”に使われています。別のコーナーを選ばない限り、代わりにDonutDockが使用します。";
-"Windows get to use the Dock’s space too, once you allow that in System Settings." = "システム設定で許可すると、ウインドウでDockのスペースも使えるようになります。";
-"Quit DonutDock and the Dock is back, just as it was." = "DonutDockを終了すると、Dockは元どおりに戻ります。";
+"Move the pointer to the %@ corner of the screen to see your apps. Click the arrow to see the whole Dock." = "画面の%@にポインタを合わせるとアプリが表示されます。矢印をクリックするとDock全体が表示されます。";
+"Your Mac uses this corner to %@. DonutDock will pause that action unless you choose another corner." = "このコーナーには現在“%@”が設定されています。ほかのコーナーを選ばない場合は、代わりにドーナツが開きます。";
+"With your permission in System Settings, windows can fill the space left by the Dock." = "システム設定で許可すると、Dockのあった場所までウインドウを広げられます。";
+"Quitting DonutDock restores your Dock." = "DonutDockを終了すると、Dockは元に戻ります。";
 "Open DonutDock when you log in" = "ログイン時にDonutDockを開く";
 "Keep the Dock" = "Dockを残す";
 "Hide the Dock" = "Dockを隠す";
@@ -17,8 +17,8 @@
 "top-right" = "右上";
 "Corner" = "コーナー";
 "Open from the %@ corner" = "%@のコーナーから開く";
-"Point at the %@ corner to open the donut." = "%@のコーナーにポインタを合わせるとドーナツが開きます。";
-"Until you quit DonutDock, this corner won’t %@." = "DonutDockを終了するまで、このコーナーの“%@”は使えません。";
+"Move the pointer to the %@ corner to open the donut." = "画面の%@にポインタを合わせるとドーナツが開きます。";
+"Until you quit DonutDock, this corner won’t %@." = "DonutDockを終了するまで、このコーナーでは“%@”が無効になります。";
 
 /* What macOS can do in a corner. These go into "Your Mac uses this corner to %@" and "this corner won’t %@". Other languages use the names from System Settings, under Hot Corners. */
 "open Mission Control" = "Mission Control";
@@ -29,46 +29,46 @@
 "put the display to sleep" = "ディスプレイをスリープさせる";
 "open Apps" = "アプリ";
 "open Notification Center" = "通知センター";
-"lock the screen" = "画面をロック";
+"lock the screen" = "ロック画面";
 "make a Quick Note" = "クイックメモ";
 
 /* Settings. */
-"Back to the corner for the whole Dock" = "コーナーに戻ってDock全体を表示";
-"Leave the arrow’s circle, then go back to the corner." = "矢印の円から出て、もう一度コーナーに戻ります。";
+"Return to the corner for the whole Dock" = "コーナーに戻るとDock全体を表示";
+"Move the pointer out of the arrow’s circle, then back to the corner." = "ポインタを矢印のある円の外に移動してから、コーナーに戻します。";
 "Keyboard shortcut" = "キーボードショートカット";
-"Opens the donut too. Use the arrow keys and Return, and Tab for the whole Dock." = "これでもドーナツが開きます。矢印キーとReturnキーで選択し、TabキーでDock全体を表示します。";
+"Opens the donut. Use the arrow keys to select an item, Return to open it, and Tab to show the whole Dock." = "ショートカットでドーナツを開きます。矢印キーで選び、Returnキーで決定します。TabキーでDock全体を表示します。";
 "Record…" = "記録…";
 "Press the keys…" = "キーを押してください…";
 "Record a shortcut" = "ショートカットを記録";
 "Remove the shortcut" = "ショートカットを削除";
 "Shortcut: %@" = "ショートカット: %@";
 "Space" = "スペース";
-"It comes back when you quit DonutDock." = "DonutDockを終了すると元に戻ります。";
-"Full-height windows" = "ウインドウを画面の高さいっぱいに";
-"Windows that stopped at the Dock use its space too." = "Dockの手前で止まっていたウインドウが、そのスペースも使います。";
-"Windows that stopped at the Dock use its space too, in the apps you allowed." = "許可したアプリでは、Dockの手前で止まっていたウインドウが、そのスペースも使います。";
-"DonutDock needs your OK to resize other apps’ windows, to list them when you right-click an app, and to open Spotlight." = "ほかのアプリのウインドウのサイズ変更、アプリを右クリックしたときのウインドウの一覧表示、Spotlightの表示には、許可が必要です。";
+"The Dock returns when you quit DonutDock." = "DonutDockを終了するとDockが再び表示されます。";
+"Extend windows to the screen edge" = "ウインドウを画面の端まで広げる";
+"Windows that reach the Dock expand to fill its space." = "Dockに接していたウインドウを、空いたスペースまで広げます。";
+"In apps you allow, windows that reach the Dock expand to fill its space." = "許可したアプリでのみ、Dockに接していたウインドウを空いたスペースまで広げます。";
+"DonutDock needs permission to resize windows and open Spotlight. This also lets you right-click an app to see its windows and recent files." = "DonutDockがほかのアプリのウインドウのサイズを変更したり、Spotlightを開いたりするには許可が必要です。アプリを右クリックしてウインドウや最近使った項目を表示するときにも必要です。";
 "Allow in System Settings…" = "システム設定で許可…";
 "Animations" = "アニメーション";
-"Off because Reduce Motion is on in System Settings." = "システム設定で“視差効果を減らす”がオンになっているため、オフになっています。";
+"Animations are off because Reduce Motion is on in System Settings." = "システム設定で“視差効果を減らす”がオンのため、アニメーションはオフです。";
 "Open at login" = "ログイン時に開く";
-"While this is off, the Dock is back after a restart." = "オフのままだと、再起動後にDockが元に戻ります。";
+"The Dock returns after a restart unless DonutDock opens at login." = "この設定がオフの場合、Macを再起動するとDockが再び表示されます。";
 "Allow DonutDock under Login Items in System Settings." = "システム設定の“ログイン項目”でDonutDockを許可してください。";
-"macOS wouldn’t change this. %@" = "macOSがこの設定を変更できませんでした。%@";
+"macOS couldn’t change this setting. %@" = "macOSでこの設定を変更できませんでした。%@";
 
 /* Settings: the Downloads folder. */
 "Downloads folder" = "“ダウンロード”フォルダ";
-"The donut can show your latest files." = "ドーナツに最新のファイルを表示できます。";
-"Allow DonutDock to look inside, and the donut can show your latest files." = "DonutDockに中身へのアクセスを許可すると、ドーナツに最新のファイルを表示できます。";
-"DonutDock may not look inside, so it opens in the Finder." = "DonutDockは中身にアクセスできないため、Finderで開きます。";
+"The donut can show your latest downloads." = "最近ダウンロードしたファイルをドーナツに表示できます。";
+"Allow access to show your latest downloads in the donut." = "DonutDockにこのフォルダへのアクセスを許可すると、最近ダウンロードしたファイルをドーナツに表示できます。";
+"Without access, DonutDock opens Downloads in Finder." = "DonutDockにアクセス権がないため、このフォルダはFinderで開きます。";
 "Allowed" = "許可済み";
 "Allow…" = "許可…";
 "Open System Settings…" = "システム設定を開く…";
 
 /* Quick actions. There's room for two short lines under each button. The names are the ones macOS uses. */
 "Quick actions" = "クイックアクション";
-"Buttons around the arrow. Pick up to %lld." = "矢印のまわりのボタンです。%lld個まで選べます。";
-"There’s room for %lld. Click one to take it out." = "置けるのは%lld個までです。クリックすると外せます。";
+"Choose up to %lld buttons to show around the arrow." = "矢印の周りに表示するボタンを%lld個まで選べます。";
+"You’ve reached the limit of %lld buttons. Click one again to remove it." = "すでに%lld個選択しています。選択済みのボタンをクリックすると外せます。";
 "Downloads" = "ダウンロード";
 "Spotlight" = "Spotlight";
 "System Settings" = "システム設定";
@@ -84,7 +84,7 @@
 "Trash" = "ゴミ箱";
 "Open in Finder" = "Finderで開く";
 "Back to Apps" = "アプリに戻る";
-"app.open" = "開いています";
+"app.open" = "起動中";
 "Show the whole Dock" = "Dock全体を表示";
 "Show fewer apps" = "表示するアプリを減らす";
 
@@ -106,7 +106,7 @@
 
 /* The icon in the menu bar. */
 "Update to %@…" = "%@にアップデート…";
-"Allow Full-Height Windows…" = "ウインドウの高さの変更を許可…";
+"Allow Window Resizing…" = "ウインドウのサイズ変更を許可…";
 "Open the Donut" = "ドーナツを開く";
 "Settings…" = "設定…";
 "Check for Updates…" = "アップデートを確認…";
@@ -118,38 +118,38 @@
 "Checking…" = "確認中…";
 "Updating…" = "アップデート中…";
 "You’re up to date" = "最新の状態です";
-"DonutDock %@ is available. [What’s new](%@)" = "DonutDock %@を利用できます。[新機能](%@)";
-"Update and Restart" = "アップデートして再起動";
+"DonutDock %@ is available. [What’s new](%@)" = "DonutDock %@がリリースされました。[変更内容を見る](%@)";
+"Update and Relaunch" = "アップデートしてDonutDockを再起動";
 "Open Download Page" = "ダウンロードページを開く";
-"Couldn't check for updates. %@" = "アップデートを確認できませんでした。%@";
-"Couldn't install the update. %@" = "アップデートをインストールできませんでした。%@";
-"This release has no download." = "このリリースにはダウンロードできるファイルがありません。";
-"Move DonutDock to Applications and try again, or download it yourself." = "DonutDockを“アプリケーション”フォルダに移動してやり直すか、ご自身でダウンロードしてください。";
-"The download is damaged." = "ダウンロードしたファイルは壊れています。";
-"The download isn't signed by DonutDock's developer." = "ダウンロードしたファイルは、DonutDockのデベロッパによって署名されていません。";
-"The download isn't version %@." = "ダウンロードしたファイルはバージョン%@ではありません。";
-"DonutDock %@ needs macOS %@." = "DonutDock %@にはmacOS %@が必要です。";
-"GitHub didn't answer as expected. Try again later." = "GitHubから予期しない応答がありました。あとでやり直してください。";
+"Couldn’t check for updates. %@" = "アップデートを確認できませんでした。%@";
+"Couldn’t install the update. %@" = "アップデートをインストールできませんでした。%@";
+"No download is available for this release." = "このリリースにはダウンロードできるファイルがありません。";
+"Move DonutDock to the Applications folder and try again, or download the update manually." = "DonutDockを“アプリケーション”フォルダに移動してからやり直すか、手動でアップデートをダウンロードしてください。";
+"The downloaded file is damaged." = "ダウンロードしたファイルは壊れています。";
+"Couldn’t verify the developer’s signature on this update." = "ダウンロードしたアプリにDonutDockの開発元の有効な署名がありません。";
+"The downloaded app isn’t version %@." = "ダウンロードしたアプリのバージョンが%@と一致しません。";
+"DonutDock %@ requires macOS %@ or later." = "DonutDock %@にはmacOS %@以降が必要です。";
+"GitHub returned an unexpected response. Try again later." = "GitHubから予期しない応答がありました。あとでやり直してください。";
 
 /* The panel next to System Settings. What's **bold** has to match what it says there. The last three are the page's name in macOS 27.3, 27.0 and 15. */
 "Allow DonutDock" = "DonutDockを許可";
 "under %@" = "“%@”内";
 "Close" = "閉じる";
 "Click %@ at the bottom of the list." = "リストの一番下にある%@をクリックします。";
-"You may have to scroll down to it." = "下にスクロールする必要があるかもしれません。";
-"Choose **DonutDock** in its menu." = "メニューから**DonutDock**を選びます。";
-"Not there? Use **Choose App…**" = "見つからない場合: **アプリを選択…**";
-"Click **Override System Protections**." = "**システム保護を上書き**をクリックします。";
-"Or **Choose Apps** for just some, each set to **Always**." = "一部のアプリだけにするには**アプリを選択**をクリックし、それぞれ**常に許可**に設定します。";
-"Click **OK** on every line, then **Allow System & App Protection Override**." = "すべての行で**OK**をクリックしてから、**システムとアプリの保護の上書きを許可**をクリックします。";
-"Pick **DonutDock** in that window, or drag it in from here:" = "そのウインドウで**DonutDock**を選ぶか、ここからドラッグします：";
-"Then click **Add**." = "次に**追加**をクリックします。";
-"Drag this into the list:" = "これをリストにドラッグします：";
-"Turn on its switch, if it isn’t yet." = "スイッチがオフの場合はオンにします。";
-"Used only to list and resize windows." = "ウインドウの一覧表示とサイズ変更にのみ使用します。";
-"DonutDock is allowed" = "DonutDockが許可されました";
-"Right-click an app in the donut to see its windows." = "ドーナツのアプリを右クリックするとウインドウが表示されます。";
-"DonutDock, to drag into System Settings" = "DonutDock（システム設定にドラッグ）";
+"You may need to scroll down." = "見当たらない場合は下にスクロールします。";
+"Choose **DonutDock** from the menu." = "メニューから“**DonutDock**”を選びます。";
+"If it’s missing, click **Choose App…**" = "見当たらない場合は“**アプリを選択…**”をクリックします。";
+"For all apps, click **Override System Protections**." = "すべてのアプリで許可するには、“**システム保護を上書き**”をクリックします。";
+"For specific apps, click **Choose Apps** and set each one to **Always**." = "一部のアプリだけで許可するには、“**アプリを選択**”をクリックし、各アプリを“**常に許可**”に設定します。";
+"Click **OK** on each row, then click **Allow System & App Protection Override**." = "各行で“**OK**”をクリックしてから、“**システムとアプリの保護の上書きを許可**”をクリックします。";
+"Select **DonutDock** in the window or drag the icon below into it." = "そのウインドウで“**DonutDock**”を選ぶか、下のアイコンをそのウインドウにドラッグします。";
+"Then click **Add**." = "次に“**追加**”をクリックします。";
+"Drag DonutDock into the list." = "下のアイコンをリストにドラッグします。";
+"Turn on the switch next to DonutDock if it’s off." = "DonutDockのスイッチがオフの場合はオンにします。";
+"DonutDock uses this access to list and resize windows, show recent files, and open Spotlight and the Trash." = "DonutDockはこの権限を使って、ウインドウの一覧表示とサイズ変更、最近使った項目の表示、Spotlightやゴミ箱を開く操作を行います。";
+"DonutDock has access" = "DonutDockが許可されました";
+"Right-click an app in the donut to see its windows." = "ドーナツ内のアプリを右クリックすると、そのアプリのウインドウが一覧表示されます。";
+"Drag DonutDock into System Settings" = "DonutDock（システム設定にドラッグ）";
 "System & App Protection Override" = "システムとアプリの保護の上書き";
 "Device Control and Data Access" = "デバイスの制御とデータへのアクセス";
 "Accessibility" = "アクセシビリティ";

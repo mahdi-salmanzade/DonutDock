@@ -16,7 +16,7 @@ Swaps the Dock for a donut in the corner of your screen.
 - Windows get the space the Dock used to take, and fly to your corner when you minimize them
 - Liquid Glass on macOS 26 and later, frosted glass before that
 - Speaks English, Chinese (Simplified and Traditional), Japanese, Korean, Russian, German, French, Spanish, Brazilian Portuguese, Italian, Turkish and Arabic
-- Updates itself from GitHub Releases when you click **Update and Restart**
+- Updates itself from GitHub Releases when you click **Update and Relaunch**
 
 Quit it and the Dock is back, just as it was.
 
@@ -38,7 +38,7 @@ cd DonutDock
 ./build.sh --install
 ```
 
-### Full-height windows, window lists, recent files and Spotlight
+### Window resizing, window lists, recent files and Spotlight
 
 DonutDock may only resize the windows of other apps, list an app's windows and recent files when you right-click it, or open Spotlight, if you allow it in System Settings. Right-click any open app in the donut and choose **Allow Window List…**, or click the Spotlight button. That opens the right page, with a panel next to it that takes you through it step by step and goes away once DonutDock is allowed.
 

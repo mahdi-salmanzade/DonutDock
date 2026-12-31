@@ -2,11 +2,11 @@
 
 /* The first time DonutDock opens. */
 "Swap the Dock for a donut" = "用甜甜圈取代Dock";
-"Point at the %@ corner of the screen for your apps, and click the arrow for the whole Dock." = "將指標移到螢幕%@角即可看到你的App，按一下箭頭即可看到整個Dock。";
-"Your Mac uses this corner to %@. DonutDock will use it instead, unless you pick another." = "你的Mac將這個角落用於「%@」。除非你選擇其他角落，否則DonutDock會改用這個角落。";
-"Windows get to use the Dock’s space too, once you allow that in System Settings." = "在「系統設定」中允許後，視窗也可以使用Dock所佔的空間。";
-"Quit DonutDock and the Dock is back, just as it was." = "結束DonutDock後，Dock就會恢復原狀。";
-"Open DonutDock when you log in" = "登入時打開DonutDock";
+"Move the pointer to the %@ corner of the screen to see your apps. Click the arrow to see the whole Dock." = "將指標移到螢幕%@角即可查看App。按一下箭頭可顯示整個Dock。";
+"Your Mac uses this corner to %@. DonutDock will pause that action unless you choose another corner." = "這個角落已設為「%@」。若不選擇其他角落，指標移到這裡時就會改為打開甜甜圈。";
+"With your permission in System Settings, windows can fill the space left by the Dock." = "在「系統設定」中授權後，視窗就能使用Dock騰出的空間。";
+"Quitting DonutDock restores your Dock." = "結束DonutDock後，Dock就會恢復原狀。";
+"Open DonutDock when you log in" = "在登入時打開DonutDock";
 "Keep the Dock" = "保留Dock";
 "Hide the Dock" = "隱藏Dock";
 
@@ -17,8 +17,8 @@
 "top-right" = "右上";
 "Corner" = "螢幕角落";
 "Open from the %@ corner" = "從%@角打開";
-"Point at the %@ corner to open the donut." = "將指標移到%@角即可打開甜甜圈。";
-"Until you quit DonutDock, this corner won’t %@." = "在你結束DonutDock之前，這個角落的「%@」功能會暫停使用。";
+"Move the pointer to the %@ corner to open the donut." = "將指標移到%@角即可打開甜甜圈。";
+"Until you quit DonutDock, this corner won’t %@." = "結束DonutDock前，這個角落的「%@」功能會暫時停用。";
 
 /* What macOS can do in a corner. These go into "Your Mac uses this corner to %@" and "this corner won’t %@". Other languages use the names from System Settings, under Hot Corners. */
 "open Mission Control" = "指揮中心";
@@ -33,42 +33,42 @@
 "make a Quick Note" = "快速備忘錄";
 
 /* Settings. */
-"Back to the corner for the whole Dock" = "回到角落時顯示整個Dock";
-"Leave the arrow’s circle, then go back to the corner." = "將指標移出箭頭所在的圓圈，再移回角落。";
+"Return to the corner for the whole Dock" = "回到角落時顯示整個Dock";
+"Move the pointer out of the arrow’s circle, then back to the corner." = "將指標移出箭頭所在的圓圈，再移回角落。";
 "Keyboard shortcut" = "鍵盤快速鍵";
-"Opens the donut too. Use the arrow keys and Return, and Tab for the whole Dock." = "也可以打開甜甜圈。使用方向鍵和Return鍵來選擇，按下Tab鍵可顯示整個Dock。";
+"Opens the donut. Use the arrow keys to select an item, Return to open it, and Tab to show the whole Dock." = "用快速鍵打開甜甜圈。按方向鍵選擇，按Return鍵確認，按Tab鍵顯示整個Dock。";
 "Record…" = "錄製⋯";
-"Press the keys…" = "請按下按鍵⋯";
+"Press the keys…" = "請按下快速鍵⋯";
 "Record a shortcut" = "錄製快速鍵";
 "Remove the shortcut" = "移除快速鍵";
 "Shortcut: %@" = "快速鍵：%@";
 "Space" = "空白鍵";
-"It comes back when you quit DonutDock." = "結束DonutDock後，Dock會重新出現。";
-"Full-height windows" = "全高視窗";
-"Windows that stopped at the Dock use its space too." = "原本止於Dock的視窗也會使用它的空間。";
-"Windows that stopped at the Dock use its space too, in the apps you allowed." = "在你允許的App中，原本止於Dock的視窗也會使用它的空間。";
-"DonutDock needs your OK to resize other apps’ windows, to list them when you right-click an app, and to open Spotlight." = "DonutDock需要你的許可，才能調整其他App的視窗大小、在你對App按右鍵時列出其視窗，以及打開Spotlight。";
+"The Dock returns when you quit DonutDock." = "結束DonutDock後，Dock會重新出現。";
+"Extend windows to the screen edge" = "將視窗延伸至螢幕邊緣";
+"Windows that reach the Dock expand to fill its space." = "緊鄰Dock的視窗會自動填滿騰出的空間。";
+"In apps you allow, windows that reach the Dock expand to fill its space." = "在你授權的App中，緊鄰Dock的視窗會自動填滿騰出的空間。";
+"DonutDock needs permission to resize windows and open Spotlight. This also lets you right-click an app to see its windows and recent files." = "DonutDock需要你的許可，才能調整其他App的視窗大小、打開Spotlight，以及在你對App按右鍵時顯示其視窗和最近使用的檔案。";
 "Allow in System Settings…" = "在「系統設定」中允許⋯";
 "Animations" = "動畫";
-"Off because Reduce Motion is on in System Settings." = "已關閉，因為「系統設定」中已開啟「減少動態效果」。";
-"Open at login" = "登入時打開";
-"While this is off, the Dock is back after a restart." = "關閉此項目時，Mac重新開機後Dock會重新出現。";
+"Animations are off because Reduce Motion is on in System Settings." = "「系統設定」中已開啟「減少動態效果」，因此動畫已關閉。";
+"Open at login" = "在登入時打開";
+"The Dock returns after a restart unless DonutDock opens at login." = "若關閉此選項，重新啟動Mac後就會恢復顯示Dock。";
 "Allow DonutDock under Login Items in System Settings." = "請在「系統設定」的「登入項目」中允許DonutDock。";
-"macOS wouldn’t change this. %@" = "macOS無法更改此設定。%@";
+"macOS couldn’t change this setting. %@" = "macOS無法更改此設定。%@";
 
 /* Settings: the Downloads folder. */
 "Downloads folder" = "「下載項目」檔案夾";
-"The donut can show your latest files." = "甜甜圈可以顯示你的最新檔案。";
-"Allow DonutDock to look inside, and the donut can show your latest files." = "允許DonutDock查看其中的內容後，甜甜圈就可以顯示你的最新檔案。";
-"DonutDock may not look inside, so it opens in the Finder." = "DonutDock無權查看其中的內容，因此會在Finder中打開。";
+"The donut can show your latest downloads." = "甜甜圈可以顯示最近下載的檔案。";
+"Allow access to show your latest downloads in the donut." = "允許DonutDock取用此檔案夾，即可在甜甜圈中查看最近下載的檔案。";
+"Without access, DonutDock opens Downloads in Finder." = "DonutDock無權取用此檔案夾，因此會改用Finder打開。";
 "Allowed" = "已允許";
 "Allow…" = "允許⋯";
 "Open System Settings…" = "打開「系統設定」⋯";
 
 /* Quick actions. There's room for two short lines under each button. The names are the ones macOS uses. */
 "Quick actions" = "快速動作";
-"Buttons around the arrow. Pick up to %lld." = "箭頭周圍的按鈕。最多可選擇%lld個。";
-"There’s room for %lld. Click one to take it out." = "最多可放%lld個。按一下其中一個即可將其移除。";
+"Choose up to %lld buttons to show around the arrow." = "最多可選擇%lld個按鈕顯示在箭頭周圍。";
+"You’ve reached the limit of %lld buttons. Click one again to remove it." = "已選滿%lld個按鈕。按一下已選取的按鈕即可移除。";
 "Downloads" = "下載項目";
 "Spotlight" = "Spotlight";
 "System Settings" = "系統設定";
@@ -82,11 +82,11 @@
 
 /* The donut. "app.open" is what VoiceOver says of an app that's running. */
 "Trash" = "垃圾桶";
-"Open in Finder" = "在Finder中打開";
-"Back to Apps" = "返回App";
-"app.open" = "已打開";
+"Open in Finder" = "在Finder裡打開";
+"Back to Apps" = "返回App列表";
+"app.open" = "執行中";
 "Show the whole Dock" = "顯示整個Dock";
-"Show fewer apps" = "顯示較少App";
+"Show fewer apps" = "顯示較少的App";
 
 /* The menu you get by right-clicking in the donut. */
 "Recent" = "最近項目";
@@ -101,12 +101,12 @@
 "Force Quit" = "強制結束";
 "Show Badge" = "顯示標記";
 "Hide Badge" = "隱藏標記";
-"Allow Window List…" = "允許列出視窗⋯";
+"Allow Window List…" = "允許顯示視窗列表⋯";
 "DonutDock Settings…" = "DonutDock設定⋯";
 
 /* The icon in the menu bar. */
 "Update to %@…" = "更新至%@⋯";
-"Allow Full-Height Windows…" = "允許全高視窗⋯";
+"Allow Window Resizing…" = "允許調整視窗大小⋯";
 "Open the Donut" = "打開甜甜圈";
 "Settings…" = "設定⋯";
 "Check for Updates…" = "檢查更新項目⋯";
@@ -118,38 +118,38 @@
 "Checking…" = "正在檢查⋯";
 "Updating…" = "正在更新⋯";
 "You’re up to date" = "已是最新版本";
-"DonutDock %@ is available. [What’s new](%@)" = "DonutDock %@現已推出。[新功能](%@)";
-"Update and Restart" = "更新並重新啟動";
+"DonutDock %@ is available. [What’s new](%@)" = "DonutDock %@現已推出。[查看更新內容](%@)";
+"Update and Relaunch" = "更新並重新打開DonutDock";
 "Open Download Page" = "打開下載頁面";
-"Couldn't check for updates. %@" = "無法檢查更新項目。%@";
-"Couldn't install the update. %@" = "無法安裝更新項目。%@";
-"This release has no download." = "此版本沒有可下載的檔案。";
-"Move DonutDock to Applications and try again, or download it yourself." = "請將DonutDock移到「應用程式」檔案夾後再試一次，或自行下載。";
-"The download is damaged." = "下載的檔案已損毀。";
-"The download isn't signed by DonutDock's developer." = "下載的檔案不是由DonutDock的開發者簽署的。";
-"The download isn't version %@." = "下載的檔案不是版本%@。";
-"DonutDock %@ needs macOS %@." = "DonutDock %@需要macOS %@。";
-"GitHub didn't answer as expected. Try again later." = "GitHub的回應異常。請稍後再試。";
+"Couldn’t check for updates. %@" = "無法檢查更新項目。%@";
+"Couldn’t install the update. %@" = "無法安裝更新項目。%@";
+"No download is available for this release." = "此版本沒有可下載的檔案。";
+"Move DonutDock to the Applications folder and try again, or download the update manually." = "請將DonutDock移到「應用程式」檔案夾後再試一次，或手動下載更新項目。";
+"The downloaded file is damaged." = "下載的檔案已損毀。";
+"Couldn’t verify the developer’s signature on this update." = "下載的App沒有有效的DonutDock開發者簽章。";
+"The downloaded app isn’t version %@." = "下載的App版本與預期版本%@不符。";
+"DonutDock %@ requires macOS %@ or later." = "DonutDock %@需要macOS %@或以上版本。";
+"GitHub returned an unexpected response. Try again later." = "GitHub的回應異常。請稍後再試。";
 
 /* The panel next to System Settings. What's **bold** has to match what it says there. The last three are the page's name in macOS 27.3, 27.0 and 15. */
 "Allow DonutDock" = "允許DonutDock";
-"under %@" = "位於「%@」中";
+"under %@" = "在「%@」中";
 "Close" = "關閉";
 "Click %@ at the bottom of the list." = "按一下列表底部的%@。";
-"You may have to scroll down to it." = "你可能需要向下捲動才能看到。";
-"Choose **DonutDock** in its menu." = "在其選單中選擇**DonutDock**。";
-"Not there? Use **Choose App…**" = "沒有看到嗎？請使用**選擇 App⋯**";
-"Click **Override System Protections**." = "按一下**覆蓋系統防護**。";
-"Or **Choose Apps** for just some, each set to **Always**." = "或按一下**選擇App**來僅選擇部分App，並將它們都設為**總是**。";
-"Click **OK** on every line, then **Allow System & App Protection Override**." = "在每一行按一下**好**，然後按一下**允許覆蓋系統與App防護**。";
-"Pick **DonutDock** in that window, or drag it in from here:" = "在該視窗中選擇**DonutDock**，或從這裡將它拖進去：";
-"Then click **Add**." = "然後按一下**加入**。";
-"Drag this into the list:" = "將它拖到列表中：";
-"Turn on its switch, if it isn’t yet." = "如果開關尚未開啟，請將其開啟。";
-"Used only to list and resize windows." = "僅用於列出視窗和調整視窗大小。";
-"DonutDock is allowed" = "已允許DonutDock";
-"Right-click an app in the donut to see its windows." = "在甜甜圈中對App按右鍵即可查看其視窗。";
-"DonutDock, to drag into System Settings" = "DonutDock，可拖到「系統設定」中";
+"You may need to scroll down." = "你可能需要向下捲動才能看到。";
+"Choose **DonutDock** from the menu." = "從選單中選擇「**DonutDock**」。";
+"If it’s missing, click **Choose App…**" = "如果選單中沒有DonutDock，請按一下「**選擇 App⋯**」。";
+"For all apps, click **Override System Protections**." = "若要允許取用所有App，請按一下「**覆蓋系統防護**」。";
+"For specific apps, click **Choose Apps** and set each one to **Always**." = "若只允許取用部分App，請按一下「**選擇App**」，再將每個App都設為「**總是**」。";
+"Click **OK** on each row, then click **Allow System & App Protection Override**." = "在每一列按一下「**好**」，然後按一下「**允許覆蓋系統與App防護**」。";
+"Select **DonutDock** in the window or drag the icon below into it." = "在該視窗中選擇「**DonutDock**」，或將下方的圖像拖入該視窗。";
+"Then click **Add**." = "然後按一下「**加入**」。";
+"Drag DonutDock into the list." = "將下方的圖像拖入列表。";
+"Turn on the switch next to DonutDock if it’s off." = "若DonutDock旁的開關尚未開啟，請將其開啟。";
+"DonutDock uses this access to list and resize windows, show recent files, and open Spotlight and the Trash." = "DonutDock會使用此權限來列出視窗、調整視窗大小、顯示最近使用的檔案，以及打開Spotlight和垃圾桶。";
+"DonutDock has access" = "已允許DonutDock";
+"Right-click an app in the donut to see its windows." = "在甜甜圈中對App按右鍵即可查看其視窗列表。";
+"Drag DonutDock into System Settings" = "DonutDock，可拖到「系統設定」中";
 "System & App Protection Override" = "覆蓋系統與App防護";
 "Device Control and Data Access" = "裝置控制和資料取用";
 "Accessibility" = "輔助使用";

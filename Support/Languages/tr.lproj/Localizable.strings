@@ -2,11 +2,11 @@
 
 /* The first time DonutDock opens. */
 "Swap the Dock for a donut" = "Dock’u bir donutla değiştirin";
-"Point at the %@ corner of the screen for your apps, and click the arrow for the whole Dock." = "Uygulamalarınız için imleci ekranın %@ köşesine götürün; Dock’un tamamı için oku tıklayın.";
-"Your Mac uses this corner to %@. DonutDock will use it instead, unless you pick another." = "Mac’iniz bu köşeyi “%@” için kullanıyor. Başka bir köşe seçmezseniz onu DonutDock kullanacak.";
-"Windows get to use the Dock’s space too, once you allow that in System Settings." = "Sistem Ayarları’nda izin verdiğinizde pencereler Dock’un alanını da kullanabilir.";
-"Quit DonutDock and the Dock is back, just as it was." = "DonutDock’tan çıktığınızda Dock aynen eskisi gibi geri gelir.";
-"Open DonutDock when you log in" = "Oturum açtığımda DonutDock’u aç";
+"Move the pointer to the %@ corner of the screen to see your apps. Click the arrow to see the whole Dock." = "Uygulamalarınızı görmek için imleci ekranın %@ köşesine götürün. Dock’un tamamını görmek için oka tıklayın.";
+"Your Mac uses this corner to %@. DonutDock will pause that action unless you choose another corner." = "Mac’inizde bu köşeye “%@” atanmış. Başka bir köşe seçmezseniz bu köşede artık donut açılır.";
+"With your permission in System Settings, windows can fill the space left by the Dock." = "Sistem Ayarları’nda izin verirseniz pencereler Dock’un kapladığı alanı da kullanabilir.";
+"Quitting DonutDock restores your Dock." = "DonutDock’tan çıktığınızda Dock eski haline döner.";
+"Open DonutDock when you log in" = "Oturum açıldığında DonutDock’u aç";
 "Keep the Dock" = "Dock Kalsın";
 "Hide the Dock" = "Dock’u Gizle";
 
@@ -16,9 +16,9 @@
 "top-left" = "sol üst";
 "top-right" = "sağ üst";
 "Corner" = "Köşe";
-"Open from the %@ corner" = "%@ köşeden aç";
-"Point at the %@ corner to open the donut." = "Donutu açmak için imleci %@ köşeye götürün.";
-"Until you quit DonutDock, this corner won’t %@." = "DonutDock’tan çıkana kadar “%@” bu köşede duraklatılır.";
+"Open from the %@ corner" = "Donutu %@ köşeden aç";
+"Move the pointer to the %@ corner to open the donut." = "Donutu açmak için imleci %@ köşeye götürün.";
+"Until you quit DonutDock, this corner won’t %@." = "DonutDock’tan çıkana kadar bu köşede “%@” devre dışı kalır.";
 
 /* What macOS can do in a corner. These go into "Your Mac uses this corner to %@" and "this corner won’t %@". Other languages use the names from System Settings, under Hot Corners. */
 "open Mission Control" = "Mission Control";
@@ -33,42 +33,42 @@
 "make a Quick Note" = "Hızlı Not";
 
 /* Settings. */
-"Back to the corner for the whole Dock" = "Dock’un tamamı için köşeye geri dön";
-"Leave the arrow’s circle, then go back to the corner." = "Okun çemberinden çıkın, sonra köşeye geri dönün.";
+"Return to the corner for the whole Dock" = "Köşeye dönünce Dock’un tamamını göster";
+"Move the pointer out of the arrow’s circle, then back to the corner." = "İmleci okun bulunduğu dairenin dışına çıkarıp köşeye geri götürün.";
 "Keyboard shortcut" = "Klavye kestirmesi";
-"Opens the donut too. Use the arrow keys and Return, and Tab for the whole Dock." = "Donutu bu da açar. Ok tuşlarını ve Return tuşunu, Dock’un tamamı için Tab tuşunu kullanın.";
+"Opens the donut. Use the arrow keys to select an item, Return to open it, and Tab to show the whole Dock." = "Donutu açar. Ok tuşlarıyla seçip Return tuşuyla onaylayın. Dock’un tamamını görmek için Tab tuşuna basın.";
 "Record…" = "Kaydet…";
 "Press the keys…" = "Tuşlara basın…";
 "Record a shortcut" = "Kestirme kaydet";
 "Remove the shortcut" = "Kestirmeyi sil";
 "Shortcut: %@" = "Kestirme: %@";
 "Space" = "Boşluk";
-"It comes back when you quit DonutDock." = "DonutDock’tan çıktığınızda geri gelir.";
-"Full-height windows" = "Tam yükseklikte pencereler";
-"Windows that stopped at the Dock use its space too." = "Dock’ta biten pencereler onun alanını da kullanır.";
-"Windows that stopped at the Dock use its space too, in the apps you allowed." = "İzin verdiğiniz uygulamalarda, Dock’ta biten pencereler onun alanını da kullanır.";
-"DonutDock needs your OK to resize other apps’ windows, to list them when you right-click an app, and to open Spotlight." = "DonutDock’un diğer uygulamaların pencerelerini yeniden boyutlandırması, bir uygulamayı sağ tıkladığınızda bunları listelemesi ve Spotlight’ı açması için izniniz gerekiyor.";
+"The Dock returns when you quit DonutDock." = "DonutDock’tan çıktığınızda Dock geri gelir.";
+"Extend windows to the screen edge" = "Pencereleri ekranın kenarına kadar genişlet";
+"Windows that reach the Dock expand to fill its space." = "Dock’a kadar uzanan pencereler, Dock’un kapladığı alanı da kullanır.";
+"In apps you allow, windows that reach the Dock expand to fill its space." = "İzin verdiğiniz uygulamalarda Dock’a kadar uzanan pencereler, Dock’un kapladığı alanı da kullanır.";
+"DonutDock needs permission to resize windows and open Spotlight. This also lets you right-click an app to see its windows and recent files." = "İzninizle DonutDock diğer uygulamaların pencerelerini yeniden boyutlandırabilir ve Spotlight’ı açabilir. Bir uygulamaya sağ tıkladığınızda da o uygulamanın pencerelerini ve son açılan dosyaları gösterir.";
 "Allow in System Settings…" = "Sistem Ayarları’nda İzin Ver…";
 "Animations" = "Animasyonlar";
-"Off because Reduce Motion is on in System Settings." = "Sistem Ayarları’nda “Hareketi Azalt” açık olduğundan kapalı.";
+"Animations are off because Reduce Motion is on in System Settings." = "Sistem Ayarları’nda “Hareketi azalt” açık olduğu için animasyonlar kapalı.";
 "Open at login" = "Oturum açıldığında aç";
-"While this is off, the Dock is back after a restart." = "Bu kapalıyken yeniden başlattıktan sonra Dock geri gelir.";
-"Allow DonutDock under Login Items in System Settings." = "Sistem Ayarları’nda “Oturum Açma Öğeleri” altında DonutDock’a izin verin.";
-"macOS wouldn’t change this. %@" = "macOS bunu değiştiremedi. %@";
+"The Dock returns after a restart unless DonutDock opens at login." = "Bu seçenek kapalıysa Mac’inizi yeniden başlattığınızda Dock geri gelir.";
+"Allow DonutDock under Login Items in System Settings." = "Sistem Ayarları’nda “Oturum Açma Öğeleri” bölümünden DonutDock’a izin verin.";
+"macOS couldn’t change this setting. %@" = "macOS bu ayarı değiştiremedi. %@";
 
 /* Settings: the Downloads folder. */
 "Downloads folder" = "İndirilenler klasörü";
-"The donut can show your latest files." = "Donut en son dosyalarınızı gösterebilir.";
-"Allow DonutDock to look inside, and the donut can show your latest files." = "DonutDock’un klasörün içine bakmasına izin verin; donut en son dosyalarınızı gösterebilsin.";
-"DonutDock may not look inside, so it opens in the Finder." = "DonutDock’un klasörün içine bakma izni yok, bu yüzden klasör Finder’da açılır.";
+"The donut can show your latest downloads." = "Son eklenen dosyaları donutta görebilirsiniz.";
+"Allow access to show your latest downloads in the donut." = "Son eklenen dosyaları donutta görmek için DonutDock’un klasöre erişmesine izin verin.";
+"Without access, DonutDock opens Downloads in Finder." = "DonutDock’un erişim izni olmadığı için klasör Finder’da açılır.";
 "Allowed" = "İzin verildi";
 "Allow…" = "İzin Ver…";
 "Open System Settings…" = "Sistem Ayarları’nı Aç…";
 
 /* Quick actions. There's room for two short lines under each button. The names are the ones macOS uses. */
 "Quick actions" = "Hızlı eylemler";
-"Buttons around the arrow. Pick up to %lld." = "Okun çevresindeki düğmeler. En fazla %lld tane seçin.";
-"There’s room for %lld. Click one to take it out." = "%lld tane için yer var. Çıkarmak için birini tıklayın.";
+"Choose up to %lld buttons to show around the arrow." = "Okun çevresinde görünecek en fazla %lld düğme seçin.";
+"You’ve reached the limit of %lld buttons. Click one again to remove it." = "En fazla %lld düğme seçebilirsiniz. Kaldırmak istediğiniz düğmeye tıklayın.";
 "Downloads" = "İndirilenler";
 "Spotlight" = "Spotlight";
 "System Settings" = "Sistem Ayarları";
@@ -93,7 +93,7 @@
 "Open" = "Aç";
 "Copy" = "Kopyala";
 "Show in Finder" = "Finder’da Göster";
-"Empty Trash" = "Çöp Sepeti’ni Boşalt";
+"Empty Trash" = "Çöpü Boşalt";
 "Show All Windows" = "Tüm Pencereleri Göster";
 "Show" = "Göster";
 "Hide" = "Gizle";
@@ -101,12 +101,12 @@
 "Force Quit" = "Çıkmaya Zorla";
 "Show Badge" = "İşareti Göster";
 "Hide Badge" = "İşareti Gizle";
-"Allow Window List…" = "Pencere Listesine İzin Ver…";
+"Allow Window List…" = "Pencerelerin Listelenmesine İzin Ver…";
 "DonutDock Settings…" = "DonutDock Ayarları…";
 
 /* The icon in the menu bar. */
 "Update to %@…" = "%@ Sürümüne Güncelle…";
-"Allow Full-Height Windows…" = "Tam Yükseklikte Pencerelere İzin Ver…";
+"Allow Window Resizing…" = "Pencere Boyutunu Değiştirmeye İzin Ver…";
 "Open the Donut" = "Donutu Aç";
 "Settings…" = "Ayarlar…";
 "Check for Updates…" = "Güncellemeleri Denetle…";
@@ -118,38 +118,38 @@
 "Checking…" = "Denetleniyor…";
 "Updating…" = "Güncelleniyor…";
 "You’re up to date" = "En son sürümü kullanıyorsunuz";
-"DonutDock %@ is available. [What’s new](%@)" = "DonutDock %@ kullanılabilir. [Yenilikler](%@)";
-"Update and Restart" = "Güncelle ve Yeniden Başlat";
+"DonutDock %@ is available. [What’s new](%@)" = "DonutDock %@ çıktı. [Yenilikler](%@)";
+"Update and Relaunch" = "DonutDock’u Güncelle ve Yeniden Başlat";
 "Open Download Page" = "İndirme Sayfasını Aç";
-"Couldn't check for updates. %@" = "Güncellemeler denetlenemedi. %@";
-"Couldn't install the update. %@" = "Güncelleme yüklenemedi. %@";
-"This release has no download." = "Bu sürümde indirilecek dosya yok.";
-"Move DonutDock to Applications and try again, or download it yourself." = "DonutDock’u Uygulamalar klasörüne taşıyıp yeniden deneyin veya güncellemeyi kendiniz indirin.";
-"The download is damaged." = "İndirilen dosya hasarlı.";
-"The download isn't signed by DonutDock's developer." = "İndirilen dosya DonutDock’un geliştiricisi tarafından imzalanmamış.";
-"The download isn't version %@." = "İndirilen dosya %@ sürümü değil.";
-"DonutDock %@ needs macOS %@." = "DonutDock %@ için macOS %@ gerekiyor.";
-"GitHub didn't answer as expected. Try again later." = "GitHub beklendiği gibi yanıt vermedi. Daha sonra yeniden deneyin.";
+"Couldn’t check for updates. %@" = "Güncellemeler denetlenemedi. %@";
+"Couldn’t install the update. %@" = "Güncelleme yüklenemedi. %@";
+"No download is available for this release." = "Bu sürüm için indirilebilir dosya yok.";
+"Move DonutDock to the Applications folder and try again, or download the update manually." = "DonutDock’u Uygulamalar klasörüne taşıyıp yeniden deneyin veya güncellemeyi elle indirin.";
+"The downloaded file is damaged." = "İndirilen dosya hasarlı.";
+"Couldn’t verify the developer’s signature on this update." = "Bu güncellemede geliştiricinin imzası doğrulanamadı.";
+"The downloaded app isn’t version %@." = "İndirilen dosyanın sürümü %@ değil.";
+"DonutDock %@ requires macOS %@ or later." = "DonutDock %@ için macOS %@ veya daha yeni bir sürüm gerekiyor.";
+"GitHub returned an unexpected response. Try again later." = "GitHub’dan beklenmeyen bir yanıt alındı. Daha sonra yeniden deneyin.";
 
 /* The panel next to System Settings. What's **bold** has to match what it says there. The last three are the page's name in macOS 27.3, 27.0 and 15. */
 "Allow DonutDock" = "DonutDock’a izin verin";
-"under %@" = "“%@” altında";
+"under %@" = "“%@” bölümünde";
 "Close" = "Kapat";
-"Click %@ at the bottom of the list." = "Listenin altındaki %@ düğmesini tıklayın.";
-"You may have to scroll down to it." = "Aşağı kaydırmanız gerekebilir.";
-"Choose **DonutDock** in its menu." = "Menüden **DonutDock**’u seçin.";
-"Not there? Use **Choose App…**" = "Listede yok mu? **Uygulama Seç…** seçeneğini kullanın";
-"Click **Override System Protections**." = "**Sistem Korumalarını Geçersiz Kıl** seçeneğini tıklayın.";
-"Or **Choose Apps** for just some, each set to **Always**." = "Yalnızca bazıları için **Uygulama Seç** seçeneğini tıklayıp her birini **Her Zaman** olarak ayarlayın.";
-"Click **OK** on every line, then **Allow System & App Protection Override**." = "Her satırda **Tamam**’ı, ardından **Sistem ve Uygulama Korumasını Geçersiz Kılma’ya İzin Ver**’i tıklayın.";
-"Pick **DonutDock** in that window, or drag it in from here:" = "O pencerede **DonutDock**’u seçin veya buradan sürükleyin:";
-"Then click **Add**." = "Sonra **Ekle**’yi tıklayın.";
-"Drag this into the list:" = "Bunu listeye sürükleyin:";
-"Turn on its switch, if it isn’t yet." = "Henüz açık değilse anahtarını açın.";
-"Used only to list and resize windows." = "Yalnızca pencereleri listelemek ve boyutlandırmak için kullanılır.";
-"DonutDock is allowed" = "DonutDock’a izin verildi";
-"Right-click an app in the donut to see its windows." = "Pencerelerini görmek için donuttaki bir uygulamayı sağ tıklayın.";
-"DonutDock, to drag into System Settings" = "Sistem Ayarları’na sürüklenecek DonutDock";
+"Click %@ at the bottom of the list." = "Listenin en altındaki %@ düğmesine tıklayın.";
+"You may need to scroll down." = "Aşağı kaydırmanız gerekebilir.";
+"Choose **DonutDock** from the menu." = "Menüden **DonutDock**’u seçin.";
+"If it’s missing, click **Choose App…**" = "DonutDock menüde yoksa **Uygulama Seç…** seçeneğini kullanın.";
+"For all apps, click **Override System Protections**." = "Tüm uygulamalara erişim için **Sistem Korumalarını Geçersiz Kıl** seçeneğine tıklayın.";
+"For specific apps, click **Choose Apps** and set each one to **Always**." = "Yalnızca belirli uygulamalara erişim için **Uygulama Seç** seçeneğine tıklayın ve her birini **Her Zaman** olarak ayarlayın.";
+"Click **OK** on each row, then click **Allow System & App Protection Override**." = "Her satırda **Tamam** düğmesine, ardından **Sistem ve Uygulama Korumasını Geçersiz Kılma’ya İzin Ver** düğmesine tıklayın.";
+"Select **DonutDock** in the window or drag the icon below into it." = "Açılan pencerede **DonutDock**’u seçin veya simgesini buradan o pencereye sürükleyin.";
+"Then click **Add**." = "Ardından **Ekle** düğmesine tıklayın.";
+"Drag DonutDock into the list." = "DonutDock’u listeye sürükleyin.";
+"Turn on the switch next to DonutDock if it’s off." = "DonutDock’un yanındaki anahtar kapalıysa açın.";
+"DonutDock uses this access to list and resize windows, show recent files, and open Spotlight and the Trash." = "DonutDock bu izni pencereleri listelemek ve yeniden boyutlandırmak, son açılan dosyaları göstermek, Spotlight’ı ve Çöp Sepeti’ni açmak için kullanır.";
+"DonutDock has access" = "DonutDock’a izin verildi";
+"Right-click an app in the donut to see its windows." = "Pencerelerini görmek için donuttaki bir uygulamaya sağ tıklayın.";
+"Drag DonutDock into System Settings" = "DonutDock. Bu simgeyi Sistem Ayarları’na sürükleyin.";
 "System & App Protection Override" = "Sistem ve Uygulama Korumasını Geçersiz Kılma";
 "Device Control and Data Access" = "Aygıt Denetimi ve Veri Erişimi";
 "Accessibility" = "Erişilebilirlik";

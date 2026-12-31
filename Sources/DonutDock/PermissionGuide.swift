@@ -206,21 +206,21 @@ private struct GuideView: View {
         if #available(macOS 27.3, *) {
             // The list doesn't take dropped apps anymore, so there's nothing to drag until there's a place for it.
             if guide.isChoosingFile {
-                Text("Pick **DonutDock** in that window, or drag it in from here:")
+                Text("Select **DonutDock** in the window or drag the icon below into it.")
                 AppTile(guide: guide)
                 Text("Then click **Add**.")
             } else {
-                step(1, "Click \(Text(Image(systemName: "plus")).bold()) at the bottom of the list.", "You may have to scroll down to it.")
-                step(2, "Choose **DonutDock** in its menu.", "Not there? Use **Choose App…**")
-                step(3, "Click **Override System Protections**.", "Or **Choose Apps** for just some, each set to **Always**.")
-                step(4, "Click **OK** on every line, then **Allow System & App Protection Override**.")
+                step(1, "Click \(Text(Image(systemName: "plus")).bold()) at the bottom of the list.", "You may need to scroll down.")
+                step(2, "Choose **DonutDock** from the menu.", "If it’s missing, click **Choose App…**")
+                step(3, "For all apps, click **Override System Protections**.", "For specific apps, click **Choose Apps** and set each one to **Always**.")
+                step(4, "Click **OK** on each row, then click **Allow System & App Protection Override**.")
             }
         } else {
-            step(1, "Drag this into the list:")
+            step(1, "Drag DonutDock into the list.")
             AppTile(guide: guide)
-            step(2, "Turn on its switch, if it isn’t yet.")
+            step(2, "Turn on the switch next to DonutDock if it’s off.")
         }
-        Text("Used only to list and resize windows.").foregroundStyle(quiet)
+        Text("DonutDock uses this access to list and resize windows, show recent files, and open Spotlight and the Trash.").foregroundStyle(quiet)
     }
 
     private func step(_ number: Int, _ text: LocalizedStringKey, _ detail: LocalizedStringKey? = nil) -> some View {
@@ -237,7 +237,7 @@ private struct GuideView: View {
         HStack(spacing: 12) {
             Image(systemName: "checkmark.circle.fill").font(.system(size: 28)).foregroundStyle(.green)
             VStack(alignment: .leading, spacing: 2) {
-                Text("DonutDock is allowed").font(.system(size: 15, weight: .semibold))
+                Text("DonutDock has access").font(.system(size: 15, weight: .semibold))
                 Text("Right-click an app in the donut to see its windows.").foregroundStyle(quiet)
             }
         }
@@ -270,7 +270,7 @@ private struct AppTile: View {
         .animation(.easeOut(duration: 0.15), value: guide.isDragging)
         .overlay { DragSource(isHovered: $isHovered, isDragging: Bindable(guide).isDragging) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("DonutDock, to drag into System Settings")
+        .accessibilityLabel("Drag DonutDock into System Settings")
     }
 
     /// On the side that System Settings is on.

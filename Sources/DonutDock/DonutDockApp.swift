@@ -12,7 +12,7 @@ struct DonutDockApp: App {
                 Divider()
             }
             if delegate.windows.needsPermission {
-                Button("Allow Full-Height Windows…") { delegate.guide.start() }
+                Button("Allow Window Resizing…") { delegate.guide.start() }
                 Divider()
             }
             Button("Open the Donut") { delegate.openDonut() }.disabled(!delegate.preferences.isSetUp)
