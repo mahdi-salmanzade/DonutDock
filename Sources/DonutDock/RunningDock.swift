@@ -55,13 +55,16 @@ struct SystemDock: RunningDock {
 
     @concurrent func move(to place: DockPlace) async {
         guard let setHiding = Self.setHiding, let setSize = Self.setSize, let setEdge = Self.setEdge else { return }
-        setSize(place.size)
+        // It takes this for a slider that's being dragged, so it comes out to show the size until it hears that the dragging is over.
+        // And it has to hear that: hiding it doesn't make it forget, so it would come back out when the Mac wakes up, for one.
+        // The first call ends a drag that DonutDock 1.3.1 and older left unfinished, and without one it starts a new one itself.
+        for isDone in [true, false, true] { setSize(place.size, isDone) }
         setEdge(place.edge == .left ? 3 : 4, 2)  // 2 is for the middle, the only place on an edge the Dock still knows
-        setHiding(true)  // or it comes out to show what has changed
+        setHiding(true)
     }
 
     private nonisolated static let setHiding = function("CoreDockSetAutoHideEnabled", as: (@convention(c) (Bool) -> Void).self)
-    private nonisolated static let setSize = function("CoreDockSetTileSize", as: (@convention(c) (Float) -> Void).self)
+    private nonisolated static let setSize = function("CoreDockSetTileSize", as: (@convention(c) (Float, Bool) -> Void).self)
     private nonisolated static let setEdge = function("CoreDockSetOrientationAndPinning", as: (@convention(c) (Int32, Int32) -> Void).self)
 
     /// Nil if a future macOS takes it away.
