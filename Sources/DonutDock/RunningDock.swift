@@ -31,6 +31,8 @@ protocol RunningDock {
     func canMove(to place: DockPlace) -> Bool
     /// Stays hidden.
     func move(to place: DockPlace) async
+    /// Says when it comes out, and when it's gone again. Call this again if it may have been restarted.
+    func watch(_ changed: @escaping (_ isOut: Bool) -> Void)
 }
 
 struct SystemDock: RunningDock {
@@ -62,6 +64,44 @@ struct SystemDock: RunningDock {
         setEdge(place.edge == .left ? 3 : 4, 2)  // 2 is for the middle, the only place on an edge the Dock still knows
         setHiding(true)
     }
+
+    // Window managers use this too. It doesn't need a permission either.
+
+    private static var watched: pid_t?
+    private static var changed: (Bool) -> Void = { _ in }
+
+    func watch(_ changed: @escaping (_ isOut: Bool) -> Void) {
+        guard let process, process != Self.watched, let (window, isOut) = Self.window(of: process), let connection = Self.connection?(),
+              let addListener = Self.addListener, let listenTo = Self.listenTo else { return }
+        if Self.watched == nil {
+            for event in [Self.appeared, Self.disappeared] {
+                _ = addListener(connection, { event, _, _, _, _ in
+                    DispatchQueue.main.async { SystemDock.changed(event == SystemDock.appeared) }
+                }, event, nil)
+            }
+        }
+        _ = listenTo(connection, [window], 1)
+        Self.watched = process
+        Self.changed = changed
+        changed(isOut)
+    }
+
+    /// The Dock has one window for all of itself.
+    private static func window(of process: pid_t) -> (id: CGWindowID, isOut: Bool)? {
+        let windows = CGWindowListCopyWindowInfo(.optionAll, kCGNullWindowID) as? [[CFString: Any]] ?? []
+        let window = windows.first {
+            $0[kCGWindowOwnerPID] as? pid_t == process && $0[kCGWindowLayer] as? CGWindowLevel == CGWindowLevelForKey(.dockWindow)
+        }
+        return (window?[kCGWindowNumber] as? CGWindowID).map { ($0, window?[kCGWindowIsOnscreen] as? Bool ?? false) }
+    }
+
+    private nonisolated static let appeared: UInt32 = 815, disappeared: UInt32 = 816
+    private typealias Listener = @convention(c) (UInt32, UnsafeMutableRawPointer?, Int, UnsafeMutableRawPointer?, Int32) -> Void
+    private nonisolated static let connection = function("SLSMainConnectionID", as: (@convention(c) () -> Int32).self)
+    private nonisolated static let addListener = function("SLSRegisterConnectionNotifyProc",
+                                                          as: (@convention(c) (Int32, Listener, UInt32, UnsafeMutableRawPointer?) -> Int32).self)
+    private nonisolated static let listenTo = function("SLSRequestNotificationsForWindows",
+                                                       as: (@convention(c) (Int32, UnsafePointer<CGWindowID>, Int32) -> Int32).self)
 
     private nonisolated static let setHiding = function("CoreDockSetAutoHideEnabled", as: (@convention(c) (Bool) -> Void).self)
     private nonisolated static let setSize = function("CoreDockSetTileSize", as: (@convention(c) (Float, Bool) -> Void).self)

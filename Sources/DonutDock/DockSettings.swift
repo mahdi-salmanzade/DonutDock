@@ -14,6 +14,8 @@ final class DockSettings {
     private var checksLeft = 0
     /// Where the running Dock was sent. Only once each time it starts, so it can still be moved in System Settings.
     private var moved: (process: pid_t, place: DockPlace)?
+    /// Runs while a hidden Dock is out.
+    private var hiding: Task<Void, Never>?
 
     init(dock: UserDefaults = .dock, own: UserDefaults = .standard, running: any RunningDock = SystemDock()) {
         self.dock = dock
@@ -61,6 +63,7 @@ final class DockSettings {
     /// Takes the next step, if there is one.
     func check(near corner: Corner) async {
         guard isHidden, let process = running.process else { return }
+        running.watch { [weak self] in self?.dockChanged(isOut: $0) }
         if running.takesSpace { return await running.hide() }
         guard let place = place(near: corner) else { return bringBack() }
         saveOriginals(of: place.settings)
@@ -71,6 +74,19 @@ final class DockSettings {
             for _ in 0..<40 where value("orientation") != place.settings["orientation"] { try? await Task.sleep(for: .milliseconds(50)) }
         }
         change(originals { place.settings[$0] != nil })
+    }
+
+    /// Mission Control shows the Dock even if it's hidden, and only puts it away again when it closes. So that's up to us.
+    ///
+    /// It doesn't listen until it's all the way out, and it comes out again when the user goes to another space from there.
+    private func dockChanged(isOut: Bool) {
+        hiding?.cancel()
+        hiding = !isOut ? nil : Task {
+            while !Task.isCancelled, isHidden {
+                await running.hide()
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
     }
 
     /// Where a hidden Dock should wait. Nil if it has to be where the user has it.

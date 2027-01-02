@@ -155,7 +155,10 @@ extension UserDefaults {
     var process: pid_t? { pid_t(100 + restarts) }
 
     func restart() { (restarts, place, takesSpace) = (restarts + 1, nil, true) }
-    func hide() async { takesSpace = false }
+    func hide() async { (takesSpace, hides) = (false, hides + 1) }
+    private(set) var hides = 0
+    private(set) var comesOut: (Bool) -> Void = { _ in }
+    func watch(_ changed: @escaping (Bool) -> Void) { comesOut = changed }
     func canMove(to place: DockPlace) -> Bool { canMove }
     func move(to place: DockPlace) async {
         #expect(!takesSpace, "it would take up space at the side")
@@ -274,6 +277,25 @@ func minimizedWindowsGoTowardsTheDonut(corner: Corner, edge: String, tileSize: I
     fake.dock.set(true, forKey: "autohide")
     for _ in 0..<3 { await fake.settings.check(near: .bottomLeft) }
     #expect(fake.place != nil && fake.restarts == 2)
+}
+
+@MainActor @Test func theDockDoesNotStayOutInMissionControl() async throws {
+    let fake = FakeDock(["autohide": false])
+    fake.settings.apply(DockSettings.hidden)
+    for _ in 0..<2 { await fake.settings.check(near: .bottomLeft) }
+    let before = fake.hides
+    fake.comesOut(true)
+    while fake.hides < before + 3 { try await Task.sleep(for: .milliseconds(10)) }  // it may not listen the first time
+    fake.comesOut(false)
+    let after = fake.hides
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(fake.hides <= after + 1, "it's gone")
+
+    fake.dock.set(false, forKey: "autohide")  // Option-Command-D
+    let shown = fake.hides
+    fake.comesOut(true)
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(fake.hides == shown, "the user wants it there")
 }
 
 @MainActor @Test func theDockStaysPutIfItWouldBeInTheWay() async {
