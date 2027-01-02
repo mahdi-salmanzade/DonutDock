@@ -170,8 +170,6 @@ private struct GuideView: View {
 
     /// Room around the glass for its shadow.
     static let margin: CGFloat = 32
-    /// macOS's own secondary color is hard to read on glass with a white page behind it.
-    private let quiet = Color.primary.opacity(0.8)
 
     var body: some View {
         let isTrailing = guide.side == .trailing
@@ -201,7 +199,7 @@ private struct GuideView: View {
                 Button("Close", systemImage: "xmark.circle.fill") { guide.stop() }
                     .labelStyle(.iconOnly).buttonStyle(.plain).font(.system(size: 16)).foregroundStyle(.secondary)
             }
-            Text("under \(WindowAccess.page)").foregroundStyle(quiet)
+            Text("under \(WindowAccess.page)").foregroundStyle(.quiet)
         }
         if #available(macOS 27.3, *) {
             // The list doesn't take dropped apps anymore, so there's nothing to drag until there's a place for it.
@@ -220,7 +218,7 @@ private struct GuideView: View {
             AppTile(guide: guide)
             step(2, "Turn on the switch next to DonutDock if it’s off.")
         }
-        Text("DonutDock uses this access to list and resize windows, show recent files, and open Spotlight and the Trash.").foregroundStyle(quiet)
+        Text("DonutDock uses this access to list and resize windows, show recent files, and open Spotlight and the Trash.").foregroundStyle(.quiet)
     }
 
     private func step(_ number: Int, _ text: LocalizedStringKey, _ detail: LocalizedStringKey? = nil) -> some View {
@@ -228,7 +226,7 @@ private struct GuideView: View {
             Image(systemName: "\(number).circle.fill").foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 2) {
                 Text(text)
-                if let detail { Text(detail).foregroundStyle(quiet) }
+                if let detail { Text(detail).foregroundStyle(.quiet) }
             }
         }
     }
@@ -238,7 +236,7 @@ private struct GuideView: View {
             Image(systemName: "checkmark.circle.fill").font(.system(size: 28)).foregroundStyle(.green)
             VStack(alignment: .leading, spacing: 2) {
                 Text("DonutDock has access").font(.system(size: 15, weight: .semibold))
-                Text("Right-click an app in the donut to see its windows.").foregroundStyle(quiet)
+                Text("Right-click an app in the donut to see its windows.").foregroundStyle(.quiet)
             }
         }
     }

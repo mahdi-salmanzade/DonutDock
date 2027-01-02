@@ -67,7 +67,7 @@
 
 /* Quick actions. There's room for two short lines under each button. The names are the ones macOS uses. */
 "Quick actions" = "Hızlı eylemler";
-"Choose up to %lld buttons to show around the arrow." = "Okun çevresinde görünecek en fazla %lld düğme seçin.";
+"Choose up to %lld buttons to show in the corner. The whole Dock has them all." = "Köşede görünecek en fazla %lld düğme seçin. Dock’un tamamında hepsi görünür.";
 "You’ve reached the limit of %lld buttons. Click one again to remove it." = "En fazla %lld düğme seçebilirsiniz. Kaldırmak istediğiniz düğmeye tıklayın.";
 "Downloads" = "İndirilenler";
 "Spotlight" = "Spotlight";
@@ -105,7 +105,7 @@
 "DonutDock Settings…" = "DonutDock Ayarları…";
 
 /* The icon in the menu bar. */
-"Update to %@…" = "%@ Sürümüne Güncelle…";
+"Update to %@" = "%@ Sürümüne Güncelle";
 "Allow Window Resizing…" = "Pencere Boyutunu Değiştirmeye İzin Ver…";
 "Open the Donut" = "Donutu Aç";
 "Settings…" = "Ayarlar…";
@@ -120,6 +120,8 @@
 "You’re up to date" = "En son sürümü kullanıyorsunuz";
 "DonutDock %@ is available. [What’s new](%@)" = "DonutDock %@ çıktı. [Yenilikler](%@)";
 "Update and Relaunch" = "DonutDock’u Güncelle ve Yeniden Başlat";
+"Updated to DonutDock %@. [What’s new](%@)" = "DonutDock %@ sürümüne güncellendi. [Yenilikler](%@)";
+"Try Again" = "Yeniden Dene";
 "Open Download Page" = "İndirme Sayfasını Aç";
 "Couldn’t check for updates. %@" = "Güncellemeler denetlenemedi. %@";
 "Couldn’t install the update. %@" = "Güncelleme yüklenemedi. %@";

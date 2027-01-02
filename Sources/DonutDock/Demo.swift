@@ -7,6 +7,7 @@ import SwiftUI
 ///
 ///     swift run DonutDock --demo <folder> [looks…] [corner] [files]
 ///     swift run DonutDock --demo <folder> film [calm]
+///     swift run DonutDock --demo <folder> update [fails] [calm] [light]
 final class Demo {
     private let folder: URL
     private let options: Set<String>
@@ -22,7 +23,13 @@ final class Demo {
         guard let index = arguments.firstIndex(of: "--demo"), index + 1 < arguments.count else { return false }
         let demo = Demo(folder: URL(filePath: arguments[index + 1]), options: Set(arguments.dropFirst(index + 2)))
         Task {
-            if demo.options.contains("film") { await demo.film() } else { await demo.takePictures() }
+            if demo.options.contains("film") {
+                await demo.film()
+            } else if demo.options.contains("update") {
+                await demo.filmUpdate()
+            } else {
+                await demo.takePictures()
+            }
             exit(0)
         }
         return true
@@ -32,9 +39,13 @@ final class Demo {
         self.folder = folder
         self.options = options
         corner = options.compactMap(Corner.init).first ?? .bottomLeft
-        let size = CGSize(width: 760, height: 640)
-        area = CGRect(x: corner.isLeft ? screen.frame.minX : screen.frame.maxX - size.width,
-                      y: corner.isBottom ? screen.frame.minY : screen.frame.maxY - size.height, width: size.width, height: size.height)
+        if options.contains("update") {
+            area = screen.frame.insetBy(dx: screen.frame.width / 2 - 260, dy: 130)  // away from the corners, where the real one opens
+        } else {
+            let size = CGSize(width: 760, height: 640)
+            area = CGRect(x: corner.isLeft ? screen.frame.minX : screen.frame.maxX - size.width,
+                          y: corner.isBottom ? screen.frame.minY : screen.frame.maxY - size.height, width: size.width, height: size.height)
+        }
         try? FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
         Self.fill(downloads)
     }
@@ -238,6 +249,55 @@ final class Demo {
         await pause(0.8)
         await glide(to: CGPoint(x: 200, y: 200), seconds: 0.2)
         await glide(to: CGPoint(x: 420, y: 420), seconds: 0.3)
+        while recording.isRunning { await pause(0.1) }
+    }
+
+    /// The settings, from looking for an update to the new version's first words. Nothing is downloaded or installed. With `still`
+    /// it takes pictures of the settings instead.
+    private func filmUpdate() async {
+        show(options.contains("light") ? .wallpaperLight : .wallpaper)
+        let defaults = UserDefaults(suiteName: "donutdock-demo")!
+        defaults.removePersistentDomain(forName: "donutdock-demo")
+        let preferences = Preferences(defaults: defaults), windows = WindowFitter(defaults: defaults)
+        preferences.isSetUp = true
+        preferences.wantsAnimations = !options.contains("calm")
+        let fails = options.contains("fails"), page = URL(string: "https://github.com/mahdi-salmanzade/DonutDock/releases")!
+        var tries = 0
+        let updater = Updater {
+            Release(tagName: "v9.9", htmlUrl: page, assets: [])
+        } replaceApp: { _, progress in
+            tries += 1
+            for step in 1...12 {
+                try await Task.sleep(for: .milliseconds(90))
+                if fails, tries == 1, step == 7 { throw UpdateError("The downloaded file is damaged.") }
+                progress(Double(step) / 12)
+            }
+        } restart: {
+            throw CancellationError()
+        }
+        let window = SettingsWindow(SettingsView(preferences: preferences, updater: updater, dock: DockSettings(own: defaults), windows: windows,
+                                                 guide: PermissionGuide(windows: windows) { false }))
+        window.level = NSWindow.Level(backdrop.level.rawValue + 1)
+        window.center(in: area)
+        window.makeKeyAndOrderFront(nil)
+        if options.contains("still") {
+            await pause(0.8)
+            await capture("settings")
+            await updater.check()
+            await pause(0.8)
+            return await capture("settings-offer")
+        }
+        let recording = screencapture(["-v", "-V10", "update.mov"])
+        await pause(2)
+        await updater.check()
+        await pause(1.2)
+        guard case .available(let release) = updater.state else { return print("There should have been an update.") }
+        await updater.install(release)
+        if fails {
+            await pause(1.5)
+            await updater.tryAgain()
+        }
+        updater.welcome()
         while recording.isRunning { await pause(0.1) }
     }
 

@@ -67,7 +67,7 @@
 
 /* Quick actions. There's room for two short lines under each button. The names are the ones macOS uses. */
 "Quick actions" = "Быстрые действия";
-"Choose up to %lld buttons to show around the arrow." = "Выберите до %lld кнопок. Они появятся вокруг стрелки.";
+"Choose up to %lld buttons to show in the corner. The whole Dock has them all." = "Выберите до %lld кнопок для угла экрана. Когда показан весь Dock, видны все кнопки.";
 "You’ve reached the limit of %lld buttons. Click one again to remove it." = "Выбрано максимальное число кнопок (%lld). Нажмите кнопку, чтобы убрать ее.";
 "Downloads" = "Загрузки";
 "Spotlight" = "Spotlight";
@@ -105,7 +105,7 @@
 "DonutDock Settings…" = "Настройки DonutDock…";
 
 /* The icon in the menu bar. */
-"Update to %@…" = "Обновить до %@…";
+"Update to %@" = "Обновить до %@";
 "Allow Window Resizing…" = "Разрешить изменение размера окон…";
 "Open the Donut" = "Открыть пончик";
 "Settings…" = "Настройки…";
@@ -120,6 +120,8 @@
 "You’re up to date" = "Установлена последняя версия";
 "DonutDock %@ is available. [What’s new](%@)" = "Доступна версия DonutDock %@. [Что нового](%@)";
 "Update and Relaunch" = "Обновить и перезапустить DonutDock";
+"Updated to DonutDock %@. [What’s new](%@)" = "DonutDock обновлен до версии %@. [Что нового](%@)";
+"Try Again" = "Повторить";
 "Open Download Page" = "Открыть страницу загрузки";
 "Couldn’t check for updates. %@" = "Не удалось проверить наличие обновлений. %@";
 "Couldn’t install the update. %@" = "Не удалось установить обновление. %@";

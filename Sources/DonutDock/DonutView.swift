@@ -151,17 +151,20 @@ struct DonutView: View {
 
     // MARK: Buttons, arrow and name
 
-    /// The quick actions. They're there in the quarter ring and in the full donut, so they go along when it rolls.
+    /// The quick actions. Those in the quarter go along when it rolls, and the others come out on the way, like the icons.
     private func buttons(on canvas: Canvas) -> some View {
-        let layout = donut.layout
-        let actions = QuickAction.allCases.filter { layout.buttons.angles[$0] != nil }
+        let layout = donut.layout, other = donut.isFull ? donut.quarter : donut.full
+        let roll = donut.full.roll(from: donut.quarter, corner: donut.corner)
+        let actions = QuickAction.allCases.filter { layout.buttons.angles[$0] != nil || other.buttons.angles[$0] != nil }
         return ForEach(Array(actions.enumerated()), id: \.element) { index, action in
             let isSelected = donut.selection == .action(action), isPicked = donut.picked == .action(action)
+            let angle = layout.buttons.angles[action], isThere = angle != nil
             let isInCorner = isTucked && !isPicked
             let swell = !isSelected ? 1 : donut.isPressed ? 1.08 : donut.isAnimated ? 1.22 : 1.12
             let size = layout.metrics.button
             let radius = layout.buttons.radius * (isInCorner ? (donut.isFull ? 0.8 : 0.25) : 1)
             let opening = Animation.grow.delay(Double(index) * 0.03)
+            let popping = isThere ? Animation.pop.delay(Double(index) * 0.02) : .easeOut(duration: 0.14)
             Image(systemName: action == donut.wayBack ? "xmark" : action.symbol)
                 .font(.system(size: size * 0.44, weight: .semibold))
                 .foregroundStyle(.primary)
@@ -169,18 +172,19 @@ struct DonutView: View {
                 .frame(width: size, height: size)
                 .glass(in: .circle)
                 .scaleEffect(swell)
-                .scaleEffect(isInCorner ? 0.3 : isPicked && isTucked ? 1.5 : 1)
-                .opacity(isInCorner ? 0 : 1)
-                .moves(with: donut, opening: opening, closing: isPicked ? .pop : .shrink)
-                .modifier(OnRing(center: canvas.place(layout.center), radius: radius, angle: layout.buttons.angles[action] ?? 0))
+                .scaleEffect(isInCorner || !isThere ? 0.3 : isPicked && isTucked ? 1.5 : 1)
+                .opacity(isInCorner || !isThere ? 0 : 1)
+                .moves(with: donut, opening: opening, closing: isPicked ? .pop : .shrink, rolling: popping)
+                .modifier(OnRing(center: canvas.place(layout.center), radius: radius,
+                                 angle: angle ?? (other.buttons.angles[action] ?? 0) + (donut.isFull ? roll : -roll)))
                 .moves(with: donut, opening: opening)
                 .accessibilityElement()
                 .accessibilityLabel(name(of: action))
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
                 .accessibilityAction { donut.choose(.action(action)) }
+                .accessibilityHidden(!isThere)
         }
     }
-
 
     private func arrow(on canvas: Canvas) -> some View {
         let isSelected = donut.selection == .arrow
@@ -375,35 +379,6 @@ private struct KeptInside: Layout {
             let size = view.sizeThatFits(.unspecified), inset = size.width / 2 + 8
             let x = min(max(point.x, inset), bounds.width - inset)
             view.place(at: CGPoint(x: bounds.minX + x, y: bounds.minY + point.y), anchor: .center, proposal: .unspecified)
-        }
-    }
-}
-
-// MARK: Glass
-
-extension View {
-    /// Liquid Glass on macOS 26 and later, or a frosted material before that. The regular kind of glass is as clear or as tinted as
-    /// the user has set it in System Settings. The clear kind looks livelier over a wallpaper, but over a white page it can't be
-    /// seen at all.
-    @ViewBuilder func glass(in shape: some Shape) -> some View {
-        if #available(macOS 26, *) {
-            glassEffect(.regular, in: shape)
-        } else {
-            background(.ultraThinMaterial, in: shape)
-                .overlay(shape.stroke(.white.opacity(0.25), lineWidth: 1))
-        }
-    }
-}
-
-/// Lets neighbouring pieces of Liquid Glass be drawn together.
-private struct GlassGroup<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        if #available(macOS 26, *) {
-            GlassEffectContainer(spacing: 0) { content }
-        } else {
-            content
         }
     }
 }

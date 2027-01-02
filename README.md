@@ -9,7 +9,7 @@ Swaps the Dock for a donut in the corner of your screen.
 - Point at the bottom-left corner for a quarter ring with the apps you use most and the ones that are open
 - Click the arrow and it rolls out into the full donut: your whole Dock, one ring inside another. Or move out of the arrow's circle and back into the corner. You can turn that off in the settings
 - Click Downloads and the latest files take the place of the apps. Open one, drag it out, or right-click it to copy it. Scroll for older ones, and click the X to go back to the apps
-- Put up to four quick actions around the arrow: Downloads, Spotlight, System Settings, Apps, Screenshot, Mission Control, Show Desktop, Dark Mode, AirDrop or Lock Screen
+- Quick actions around the arrow, with your favorite four in the corner and all of them in the whole donut: Downloads, Spotlight, System Settings, Apps, Screenshot, Mission Control, Show Desktop, Dark Mode, AirDrop and Lock Screen
 - Click DonutDock's own icon in it to pick another corner, or to give it a keyboard shortcut
 - Badges, such as the number of unread messages, show on the icons
 - Right-click an app to pick one of its windows or recent files, see all its windows side by side, hide it or quit it

@@ -27,8 +27,10 @@ final class Donut {
 
     var layout: DonutLayout { isFull ? full : quarter }
 
-    /// The button that goes back to the apps while a folder is open: the first one, which is Downloads if the user has that.
-    var wayBack: QuickAction? { folder == nil ? nil : plan.actions.first ?? .downloads }
+    /// The button that goes back to the apps while a folder is open: the first one, which is Downloads if it's there.
+    var wayBack: QuickAction? {
+        if folder == nil { nil } else if isFull { .downloads } else { plan.actions.first ?? .downloads }
+    }
 
     @ObservationIgnored var downloads = DockItem.downloads
     @ObservationIgnored var read: (DockItem) async throws -> Folder = { try await Folder.read($0) }
@@ -202,6 +204,7 @@ final class Donut {
     private struct Plan {
         var arcs: [[String]] = []
         var rings: [[String]] = []
+        /// The user's choice. It's for the quarter; the full donut has them all.
         var actions: [QuickAction] = []
         var metrics = Metrics(diagonal: 16)
         var space = CGSize.zero
@@ -238,16 +241,14 @@ final class Donut {
                               y: corner.isBottom ? screenCorner.y : screenCorner.y - side, width: side, height: side), display: false)
     }
 
-    /// Without quick actions, a folder makes the hole a little larger, for the button that closes it.
-    private func actions(files: [String]) -> [QuickAction] { files.isEmpty || !plan.actions.isEmpty ? plan.actions : [.downloads] }
-
     private func quarterLayout(files: [String]) -> DonutLayout {
-        .quarter(files.isEmpty ? plan.arcs : DonutLayout.fill(plan.quarterPlaces, with: files), actions: actions(files: files),
-                 corner: corner, metrics: plan.metrics)
+        // Something has to close the folder, even if the user wants no quick actions here.
+        let actions = files.isEmpty || !plan.actions.isEmpty ? plan.actions : [.downloads]
+        return .quarter(files.isEmpty ? plan.arcs : DonutLayout.fill(plan.quarterPlaces, with: files), actions: actions, corner: corner, metrics: plan.metrics)
     }
 
     private func fullLayout(files: [String]) -> DonutLayout {
-        .full(plan.rings, files: files, actions: actions(files: files), corner: corner, metrics: plan.metrics, space: plan.space, inset: plan.inset)
+        .full(plan.rings, files: files, actions: QuickAction.allCases, corner: corner, metrics: plan.metrics, space: plan.space, inset: plan.inset)
     }
 
     /// Puts everything in its place.

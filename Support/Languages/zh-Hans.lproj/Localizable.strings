@@ -67,7 +67,7 @@
 
 /* Quick actions. There's room for two short lines under each button. The names are the ones macOS uses. */
 "Quick actions" = "快速操作";
-"Choose up to %lld buttons to show around the arrow." = "最多可选择%lld个按钮显示在箭头周围。";
+"Choose up to %lld buttons to show in the corner. The whole Dock has them all." = "最多可选择%lld个按钮显示在屏幕角落。显示整个程序坞时，所有按钮都会出现。";
 "You’ve reached the limit of %lld buttons. Click one again to remove it." = "已选满%lld个按钮。点按已选的按钮即可移除。";
 "Downloads" = "下载";
 "Spotlight" = "聚焦";
@@ -105,7 +105,7 @@
 "DonutDock Settings…" = "DonutDock设置…";
 
 /* The icon in the menu bar. */
-"Update to %@…" = "更新到%@…";
+"Update to %@" = "更新到%@";
 "Allow Window Resizing…" = "允许调整窗口大小…";
 "Open the Donut" = "打开甜甜圈";
 "Settings…" = "设置…";
@@ -120,6 +120,8 @@
 "You’re up to date" = "已是最新版本";
 "DonutDock %@ is available. [What’s new](%@)" = "DonutDock %@现已推出。[查看更新内容](%@)";
 "Update and Relaunch" = "更新并重新打开DonutDock";
+"Updated to DonutDock %@. [What’s new](%@)" = "已更新到DonutDock %@。[查看更新内容](%@)";
+"Try Again" = "重试";
 "Open Download Page" = "打开下载页面";
 "Couldn’t check for updates. %@" = "未能检查更新。%@";
 "Couldn’t install the update. %@" = "未能安装更新。%@";

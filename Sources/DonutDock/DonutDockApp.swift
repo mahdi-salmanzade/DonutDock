@@ -8,7 +8,10 @@ struct DonutDockApp: App {
     var body: some Scene {
         MenuBarExtra {
             if case .available(let release) = delegate.updater.state {
-                Button("Update to \(release.version)…") { delegate.showSettings() }
+                Button("Update to \(release.version)") {
+                    delegate.showSettings()  // to see how it's getting on
+                    Task { await delegate.updater.install(release) }
+                }
                 Divider()
             }
             if delegate.windows.needsPermission {
@@ -38,7 +41,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let usage = Usage()
     let windows = WindowFitter()
     private(set) lazy var guide = PermissionGuide(windows: windows) { [preferences] in preferences.animates }
-    private lazy var donut = Donut(usage: usage, badges: Badges(), actions: { [preferences] in preferences.quickActions }) { [preferences] in preferences.animates }
+    private lazy var donut = Donut(usage: usage, badges: badges, actions: { [preferences] in preferences.quickActions }) { [preferences] in preferences.animates }
+    /// Our own icon has one too when there's an update, like System Settings does.
+    private lazy var badges = Badges { [updater] in
+        var badges = Badges.openApps()
+        if case .available = updater.state { badges[DockItem.donutDock.id] = "1" }
+        return badges
+    }
     private lazy var trigger = CornerTrigger { [weak self] in self?.donut.pointerRested(in: $0, of: $1) }
     private var pointer: PointerWatcher?
     private var hotKey: HotKey?
@@ -56,7 +65,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         donut.rollsOutFromCorner = { [preferences] in preferences.rollsOutFromCorner }
         donut.needsPermission = { [windows] in windows.needsPermission }
         donut.guideToPermission = { [guide] in guide.start() }
-        updater.willRestart = { [weak self] in self?.comesRightBack = true }
+        updater.willRestart = { [weak self] release in
+            guard let self else { return }
+            comesRightBack = true
+            if let place = settingsWindow.place { Handover(version: release.version, settings: place).leave() }
+        }
+        if let handover = Handover.take() {
+            updater.welcome()
+            settingsWindow.show(at: handover.settings)
+        }
         updater.start()
         pointer = PointerWatcher { [weak self] point in
             self?.trigger.pointerMoved(to: point)

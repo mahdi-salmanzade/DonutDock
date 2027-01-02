@@ -105,12 +105,12 @@ func theQuarterStaysAsItIsForFiles(arcs: Int, metrics: Metrics) {
     }
 }
 
-@Test(arguments: Corner.allCases, 0...QuickAction.most)
+@Test(arguments: Corner.allCases, 0...QuickAction.allCases.count)
 func buttonsFitInTheHole(corner: Corner, count: Int) throws {
     let actions = Array(QuickAction.allCases.prefix(count))
     for metrics in [big, small] {
         let quarter = DonutLayout.quarter([ids(0..<4), ids(4..<10)], actions: actions, corner: corner, metrics: metrics)
-        for layout in [quarter,
+        for layout in (count > QuickAction.most ? [] : [quarter]) + [
                        .full([ids(0..<metrics.perRing), ids(20..<26)], actions: actions, corner: corner, metrics: metrics, space: smallScreen),
                        .full([ids(0..<metrics.perRing)], actions: actions, corner: corner, metrics: metrics, space: smallScreen)] {
             #expect(layout.target(at: layout.center) == .arrow && layout.target(at: layout.arrow) == .arrow)
@@ -165,7 +165,7 @@ func pointingAtAnIconFindsIt(corner: Corner) {
 
 @Test(arguments: [
     DonutLayout.full([ids(0..<14), ids(14..<23)], corner: .bottomLeft, metrics: big, space: screen),
-    .full([ids(0..<14), ids(14..<23)], files: ids(0..<30), actions: Array(QuickAction.allCases.prefix(4)), corner: .bottomLeft, metrics: big, space: screen),
+    .full([ids(0..<14), ids(14..<23)], files: ids(0..<30), actions: QuickAction.allCases, corner: .bottomLeft, metrics: big, space: screen),
     .quarter([ids(0..<4), ids(4..<10), []], actions: QuickAction.standard, corner: .bottomLeft, metrics: big),
 ])
 func arrowKeysReachEverything(layout: DonutLayout) {
