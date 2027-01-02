@@ -16,6 +16,10 @@ final class DockSettings {
     private var moved: (process: pid_t, place: DockPlace)?
     /// Runs while a hidden Dock is out.
     private var hiding: Task<Void, Never>?
+    /// The size of the Dock while it's tiny.
+    private var usualSize: Float?
+    /// It comes out for a moment when we resize it, though never far enough to see. Until then, that's why.
+    private var isOursUntil = ContinuousClock.now
 
     init(dock: UserDefaults = .dock, own: UserDefaults = .standard, running: any RunningDock = SystemDock()) {
         self.dock = dock
@@ -69,24 +73,59 @@ final class DockSettings {
         saveOriginals(of: place.settings)
         if moved?.process != process || moved?.place != place {
             moved = (process, place)
+            usualSize = nil
+            isOursUntil = .now + .milliseconds(500)
             await running.move(to: place)
-            // The Dock writes that in its settings, but only after a moment.
-            for _ in 0..<40 where value("orientation") != place.settings["orientation"] { try? await Task.sleep(for: .milliseconds(50)) }
+            await written("orientation", of: place.settings)
         }
         change(originals { place.settings[$0] != nil })
     }
 
-    /// Mission Control shows the Dock even if it's hidden, and only puts it away again when it closes. So that's up to us.
+    /// Mission Control slides the Dock in even if it's hidden, and only puts it away again when it closes. Nothing keeps it from doing
+    /// that, and the Dock doesn't listen when it's told to hide until it's all the way out. But it does listen when it's told to be
+    /// another size. So it gets too small to notice, and it's hidden again as soon as possible.
     ///
-    /// It doesn't listen until it's all the way out, and it comes out again when the user goes to another space from there.
+    /// Once it's gone it gets its usual size back, because that decides where windows go when they're minimized.
     private func dockChanged(isOut: Bool) {
         hiding?.cancel()
-        hiding = !isOut ? nil : Task {
-            while !Task.isCancelled, isHidden {
-                await running.hide()
-                try? await Task.sleep(for: .milliseconds(50))
+        hiding = nil
+        if isOut {
+            let isOurs = ContinuousClock.now < isOursUntil
+            hiding = Task {
+                if !isOurs { await shrink() }
+                // It comes out again when the user goes to another space in Mission Control.
+                while !Task.isCancelled, isHidden {
+                    await running.hide()
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
             }
+        } else if let size = usualSize {
+            usualSize = nil
+            Task { await resize(to: size) }
         }
+    }
+
+    private func shrink() async {
+        guard isHidden, usualSize == nil, let size = await running.size(), size >= 0 else { return }
+        usualSize = size
+        await resize(to: DockPlace.tiny)
+    }
+
+    /// The Dock writes its size in its settings, and that's where the user's own size belongs.
+    private func resize(to size: Float) async {
+        let ours = DockPlace.settings(for: size)
+        saveOriginals(of: ours)
+        isOursUntil = .now + .milliseconds(500)
+        await running.resize(to: size)
+        Task {  // even if this one is canceled
+            await written("tilesize", of: ours)
+            change(originals { ours[$0] != nil })
+        }
+    }
+
+    /// The Dock writes down what it was told, but sometimes only after a moment.
+    private func written(_ key: String, of settings: [String: NSObject]) async {
+        for _ in 0..<40 where value(key) != settings[key] { try? await Task.sleep(for: .milliseconds(50)) }
     }
 
     /// Where a hidden Dock should wait. Nil if it has to be where the user has it.

@@ -15,8 +15,15 @@ nonisolated struct DockPlace: Equatable {
 
     /// What the Dock puts in its settings when it moves there.
     var settings: [String: NSObject] {
-        ["orientation": edge.rawValue as NSString, "tilesize": NSNumber(value: 16 + 112 * size)]
+        Self.settings(for: size).merging(["orientation": edge.rawValue as NSString]) { $1 }
     }
+
+    /// What it puts there for a size.
+    static func settings(for size: Float) -> [String: NSObject] { ["tilesize": NSNumber(value: 16 + 112 * size)] }
+
+    /// Icons of two points, which makes the whole Dock a thin line. Anything less than 0 is too small for System Settings, but the
+    /// Dock takes it. Nothing at all would be asking for trouble.
+    static let tiny: Float = -0.125
 }
 
 /// The Dock that's running, as opposed to its settings.
@@ -31,6 +38,10 @@ protocol RunningDock {
     func canMove(to place: DockPlace) -> Bool
     /// Stays hidden.
     func move(to place: DockPlace) async
+    /// Like the size of a `DockPlace`.
+    func size() async -> Float?
+    /// Stays hidden, unless it's out already.
+    func resize(to size: Float) async
     /// Says when it comes out, and when it's gone again. Call this again if it may have been restarted.
     func watch(_ changed: @escaping (_ isOut: Bool) -> Void)
 }
@@ -56,12 +67,20 @@ struct SystemDock: RunningDock {
     @concurrent func hide() async { Self.setHiding?(true) }
 
     @concurrent func move(to place: DockPlace) async {
-        guard let setHiding = Self.setHiding, let setSize = Self.setSize, let setEdge = Self.setEdge else { return }
+        guard let setEdge = Self.setEdge else { return }
+        await resize(to: place.size)
+        setEdge(place.edge == .left ? 3 : 4, 2)  // 2 is for the middle, the only place on an edge the Dock still knows
+        Self.setHiding?(true)
+    }
+
+    @concurrent func size() async -> Float? { Self.getSize?() }
+
+    @concurrent func resize(to size: Float) async {
+        guard let setHiding = Self.setHiding, let setSize = Self.setSize else { return }
         // It takes this for a slider that's being dragged, so it comes out to show the size until it hears that the dragging is over.
         // And it has to hear that: hiding it doesn't make it forget, so it would come back out when the Mac wakes up, for one.
         // The first call ends a drag that DonutDock 1.3.1 and older left unfinished, and without one it starts a new one itself.
-        for isDone in [true, false, true] { setSize(place.size, isDone) }
-        setEdge(place.edge == .left ? 3 : 4, 2)  // 2 is for the middle, the only place on an edge the Dock still knows
+        for isDone in [true, false, true] { setSize(size, isDone) }
         setHiding(true)
     }
 
@@ -105,6 +124,7 @@ struct SystemDock: RunningDock {
 
     private nonisolated static let setHiding = function("CoreDockSetAutoHideEnabled", as: (@convention(c) (Bool) -> Void).self)
     private nonisolated static let setSize = function("CoreDockSetTileSize", as: (@convention(c) (Float, Bool) -> Void).self)
+    private nonisolated static let getSize = function("CoreDockGetTileSize", as: (@convention(c) () -> Float).self)
     private nonisolated static let setEdge = function("CoreDockSetOrientationAndPinning", as: (@convention(c) (Int32, Int32) -> Void).self)
 
     /// Nil if a future macOS takes it away.

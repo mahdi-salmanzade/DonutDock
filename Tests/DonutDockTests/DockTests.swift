@@ -157,14 +157,30 @@ extension UserDefaults {
     func restart() { (restarts, place, takesSpace) = (restarts + 1, nil, true) }
     func hide() async { (takesSpace, hides) = (false, hides + 1) }
     private(set) var hides = 0
-    private(set) var comesOut: (Bool) -> Void = { _ in }
-    func watch(_ changed: @escaping (Bool) -> Void) { comesOut = changed }
+    private var changed: (Bool) -> Void = { _ in }
+    private var isOut = false
+    func watch(_ changed: @escaping (Bool) -> Void) { self.changed = changed }
+    func comesOut(_ isOut: Bool) {
+        self.isOut = isOut
+        changed(isOut)
+    }
     func canMove(to place: DockPlace) -> Bool { canMove }
     func move(to place: DockPlace) async {
         #expect(!takesSpace, "it would take up space at the side")
         moves.append(place)
         self.place = place
+        size = place.size
         writeDownPlace()
+    }
+    private(set) lazy var size = Float((tileSize ?? 48) - 16) / 112
+    func size() async -> Float? { size }
+    /// Comes out for a moment if it isn't out yet, like the real one.
+    func resize(to size: Float) async {
+        let wasOut = isOut
+        if !wasOut { comesOut(true) }
+        self.size = size
+        dock.set(Int(16 + 112 * size), forKey: "tilesize")
+        if !wasOut { comesOut(false) }
     }
     func writeDownPlace() { place?.settings.forEach { dock.set($1, forKey: $0) } }
 }
@@ -296,6 +312,45 @@ func minimizedWindowsGoTowardsTheDonut(corner: Corner, edge: String, tileSize: I
     fake.comesOut(true)
     try await Task.sleep(for: .milliseconds(200))
     #expect(fake.hides == shown, "the user wants it there")
+}
+
+@MainActor @Test(arguments: [true, false]) func theDockIsTooSmallToNoticeInMissionControl(canMove: Bool) async throws {
+    let fake = FakeDock(["autohide": false, "tilesize": 73])
+    fake.canMove = canMove
+    fake.settings.apply(DockSettings.hidden)
+    for _ in 0..<2 { await fake.settings.check(near: .bottomLeft) }
+    let usual = fake.size
+    #expect(usual == (canMove ? 1 : Float(73 - 16) / 112))
+
+    for _ in 0..<2 {
+        try await Task.sleep(for: .milliseconds(600))  // it was resized just now, so it's expected to come out
+        fake.comesOut(true)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(fake.size == DockPlace.tiny)
+        #expect(fake.tileSize == 73, "its settings still say what the user wants")
+        fake.comesOut(false)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(fake.size == usual, "that's where minimized windows go, and it doesn't shrink again because of this")
+        #expect(fake.tileSize == 73)
+    }
+
+    try await Task.sleep(for: .milliseconds(600))
+    fake.dock.set(false, forKey: "autohide")  // Option-Command-D
+    fake.comesOut(true)
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(fake.size == usual, "the user wants to see it")
+}
+
+@MainActor @Test func aCrashInMissionControlDoesNotLeaveATinyDock() async throws {
+    let fake = FakeDock(["autohide": false, "tilesize": 73])
+    fake.settings.apply(DockSettings.hidden)
+    for _ in 0..<2 { await fake.settings.check(near: .bottomLeft) }
+    try await Task.sleep(for: .milliseconds(600))
+    fake.comesOut(true)
+    try await Task.sleep(for: .milliseconds(200))
+    fake.dock.set(2, forKey: "tilesize")  // as if the crash came before it was put back
+    fake.relaunch().apply([:])
+    #expect(fake.tileSize == 73)
 }
 
 @MainActor @Test func theDockStaysPutIfItWouldBeInTheWay() async {
