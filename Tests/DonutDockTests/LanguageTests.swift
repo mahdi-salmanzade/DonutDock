@@ -36,3 +36,13 @@ private func parts(of text: String) throws -> [String] {
         }
     }
 }
+
+@Test(arguments: languages) func linksLeadToTheReleaseNotes(in language: String) throws {
+    let bundle = try #require(Bundle(url: support.appending(path: "Languages/\(language)")))
+    let page = try #require(URL(string: "https://github.com/x/y/releases/tag/v9.9"))
+    let offer = Release(tagName: "v9.9", htmlUrl: page, assets: []).offer(in: bundle), welcome = Updater.welcomeText(in: bundle)
+    #expect(offer.runs.compactMap(\.link) == [page])
+    #expect(welcome.runs.compactMap(\.link) == [Updater.notes])
+    #expect(String(offer.characters).contains("9.9") && String(welcome.characters).contains(Updater.version))
+    if language != "en.lproj" { #expect(!String(offer.characters).contains("What’s new"), "it's in the other language") }
+}
